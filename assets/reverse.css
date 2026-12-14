@@ -86,6 +86,12 @@ main{display:grid;grid-template-columns:264px 1fr;min-height:0}
 .engrow .lbl{font-size:10.5px;color:var(--dim);letter-spacing:.08em;font-family:var(--disp);margin-right:2px}
 .engrow .pick.last{border-color:var(--acc);color:var(--acc)}
 .engrow .pick.last::after{content:' · 上次';opacity:.65}
+/* 生成中的终止键：方头，跟 send 一样斜切，只一个方块符号 */
+.stopbtn{background:transparent;border:1px solid var(--bad);color:var(--bad);font:inherit;
+  font-size:13px;line-height:1;padding:13px 13px;cursor:pointer;transform:skewX(-8deg);letter-spacing:0}
+.stopbtn:hover{background:var(--bad);color:#161310}
+.stopbtn:disabled{opacity:.5;cursor:default}
+.stopbtn[hidden]{display:none}
 .err{color:var(--bad);font-size:11.5px;line-height:1.8}
 .tip{font-size:10.5px;color:var(--dim);letter-spacing:.06em;margin:-8px 0 20px}
 .cursor:after{content:"▍";color:var(--acc);animation:b .9s steps(1) infinite}

@@ -43,14 +43,21 @@
       AB.copy(pre.textContent);
       w.querySelector('.cpn').textContent = '已复制';
     };
-    w.querySelector('.gen').onclick = function () { pickEngine(w); };
+    w.querySelector('.gen').onclick = function () {
+      /* async 里出错别静默：看不着反应最难受 */
+      Promise.resolve(pickEngine(w)).catch(function (e) {
+        AB.toast('出图选择出错：' + (e && e.message ? e.message : e));
+      });
+    };
     var at = w.querySelector('.addtag');
-    if (AB.prompt && AB.prompt.mode && AB.prompt.mode() === 'krea2') {
-      at.remove();                      /* krea2 是一整段散文，往里插 tag 没意义 */
+    var mode = (AB.prompt && AB.prompt.mode && AB.prompt.mode()) || 'anima';
+    /* krea2 是整段散文、moss JSON 是结构化对象，插 tag 都没意义 */
+    if (mode === 'krea2' || mode === 'mossjson') {
+      at.remove();
+      if(mode==='mossjson'){var edit=document.createElement('button');edit.textContent='布局编辑';edit.onclick=function(){AB.mossEditor.open(w,imgId);};w.querySelector('.acts').appendChild(edit);}
     } else {
       at.onclick = function () { openTagRow(w); };
     }
-
     /* 重跑：照着这一轮的要求和图片再来一次，不动待发送区 */
     var rg = w.querySelector('.rg');
     rg.textContent = '重跑这次';
@@ -100,55 +107,85 @@
   }
 
   /* ---------------- 出图 ---------------- */
-  var ENGINES = { anima: 'Anima', krea2: 'Krea2', qwen: 'Qwen2.1' };
+  var RAW = '__raw__';
 
   function isK2() { return !!(AB.prompt.mode && AB.prompt.mode() === 'krea2'); }
 
-  /* 点「生成图片」这一下先把引擎问清楚：krea2 模式下同一段提示词能喂两套工作流，
-     anima 模式没得选，直接跑 */
-  function pickEngine(bubble) {
+  function famNow() {
+    if (AB.preset && AB.presetFamily) return AB.presetFamily();
+    return isK2() ? 'krea2' : 'anima';
+  }
+
+  /* 点「生成图片」这一下先把配方问清楚：工作流原值，还是某条模型预设
+     （预设里装着 lora 堆 / 画风触发词 / 可选的大模型；分辨率走实时参数） */
+  async function pickEngine(bubble) {
     var btn = bubble.querySelector('.gen');
     if (!btn || btn.classList.contains('busy')) return;
     if (!(bubble.querySelector('pre').textContent || '').trim()) { AB.toast('还没有提示词'); return; }
-    if (!isK2()) { genImage(bubble, 'anima'); return; }
 
     var open = bubble.querySelector('.engrow');
     if (open) { open.remove(); return; }
 
-    var last = (AB.state.cfg.engineK2 === 'qwen') ? 'qwen' : 'krea2';
+    /* 清单还没读进来（刚开页面、或第一次读失败）就先补读一次，别默默按原值跑 */
+    if (AB.preset && !AB.presetLoaded()) {
+      try { await AB.preset.load(); } catch (e) {}
+    }
+    var choices = (AB.presetLoaded && AB.presetLoaded() && AB.presetChoices)
+      ? AB.presetChoices() : [];
+    if (!choices.length) return genImage(bubble, null);
+
+    var last = (AB.state.cfg.pick || {})[famNow()] || '';
     var row = document.createElement('div');
     row.className = 'tagrow engrow';
-    row.innerHTML =
-      '<span class="lbl">用哪套出图</span>' +
-      '<button class="ghost pick' + (last === 'krea2' ? ' last' : '') + '" data-e="krea2">Krea2 文生图</button>' +
-      '<button class="ghost pick' + (last === 'qwen' ? ' last' : '') + '" data-e="qwen">Qwen2.1 文生图</button>' +
-      '<button class="ghost no">取消</button>';
+    row.innerHTML = '<span class="lbl">用哪套配方</span>' + choices.map(function (c) {
+      var on = (String(c.id) === String(last) && c.family === famNow()) ? ' last' : '';
+      return '<button class="ghost pick' + on + '" data-i="' + AB.esc(c.id) + '" data-f="' + AB.esc(c.family) +
+        '" title="' + AB.esc(c.sub || '') + '">' + AB.esc(c.label) + '</button>';
+    }).join('') + '<button class="ghost no">取消</button>';
     bubble.appendChild(row);
 
     [].forEach.call(row.querySelectorAll('.pick'), function (b) {
       b.onclick = function () {
-        var e = b.dataset.e;
-        AB.state.cfg.engineK2 = e;          /* 记住这次选的，下次照它标出来 */
+        var c = choices.filter(function (x) {
+          return String(x.id) === b.dataset.i && x.family === b.dataset.f;
+        })[0];
+        if (!c) { row.remove(); return; }
+        AB.state.cfg.pick = AB.state.cfg.pick || {};
+        AB.state.cfg.pick[c.family] = c.id;      /* 记住这次选的，下次照它标出来 */
         AB.persist();
+        if (AB.presetUpdateTag) AB.presetUpdateTag();
         row.remove();
-        genImage(bubble, e);
+        return genImage(bubble, c);
       };
     });
     row.querySelector('.no').onclick = function () { row.remove(); };
   }
 
-  async function genImage(bubble, engine) {
+  async function genImage(bubble, choice) {
     var btn = bubble.querySelector('.gen');
     if (!btn || btn.classList.contains('busy')) return;
 
     var prompt = (bubble.querySelector('pre').textContent || '').trim();
     if (!prompt) { AB.toast('还没有提示词'); return; }
-    engine = ENGINES[engine] ? engine : (isK2() ? 'krea2' : 'anima');
     if (AB.state.cfg.mode !== 'proxy') { AB.toast('出图要走本地代理，先在设置切回代理模式'); return; }
+
+    /* 组请求：提示词 + 用哪套工作流/预设 + 该家族的实时分辨率
+       moss 的产物是「正文 + NEGATIVE 行」，负面拆出来单独送 negative 节点 */
+    var fam = (choice && choice.family) || famNow();
+    var split = (AB.prompt && AB.prompt.splitNegative) ? AB.prompt.splitNegative(prompt) : { positive: prompt, negative: '' };
+    var body = { positive: split.positive || prompt, family: fam };
+    if (split.negative) body.negative = split.negative;
+    if (choice) {
+      if (choice.workflow) body.workflow = choice.workflow;
+      if (String(choice.id) !== RAW) body.preset = choice.id;
+    }
+    var live = AB.presetLive ? AB.presetLive(body.workflow || fam) : null;
+    if (live) body.latent = live;
+    if(fam==='moss' && AB.prompt.mode()==='mossjson'){try{var layout=AB.mossEditor.parse(prompt);body.latent={width:layout.width,height:layout.height,scale_by:1};}catch(e){AB.toast(e.message);return;}}
 
     btn.classList.add('busy');
     btn.textContent = '生成中…';
-    AB.toast('已发给 ComfyUI（' + ENGINES[engine] + '），出图要等一会儿');
+    AB.toast('咕咕嘎嘎，已发给 ComfyUI' + (choice && choice.label ? '（' + choice.label + '）' : '') + '，出图要等一会儿');
 
     /* 生成期间旁边挂一个中断键，出完/出错就摘掉 */
     var stop = document.createElement('button');
@@ -162,11 +199,13 @@
     btn.parentNode.insertBefore(stop, btn.nextSibling);
 
     try {
-      var j = await AB.net.comfyGenerate(prompt, engine);
+      var j = await AB.net.comfyGenerate(body);
       var box = document.createElement('div');
       box.className = 'genout';
+      var meta = [j.workflow || '', j.preset ? ('预设 ' + j.preset) : '工作流原值',
+                  (j.size && j.size !== '0x0') ? j.size : ''].filter(Boolean).join(' · ');
       box.innerHTML = '<img src="' + j.url + '?' + Date.now() + '">' +
-        '<div class="meta">' + AB.esc(j.engine_label || '出图') + ' · ' + AB.esc(j.file || '') +
+        '<div class="meta">' + AB.esc(meta) + ' · ' + AB.esc(j.file || '') +
         ' · <a href="' + j.url + '" target="_blank">原图</a></div>';
       bubble.appendChild(box);
 

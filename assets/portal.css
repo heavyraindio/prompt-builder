@@ -56,3 +56,18 @@ h1 em{color:var(--acc)}
 .entry .arrow{font-family:var(--disp);font-weight:800;font-size:19px}
 .entry .desc{color:var(--dim)}
 .entry.off:hover{padding-left:4px}
+
+/* ---------------- 滚动：入口页会越加越长，别被裁掉 ----------------
+   base.css 给 body 上了 overflow:hidden（反推台那边要的是定高布局），
+   这一页必须放开，否则条目一多，下面几条永远看不到。
+   条目以后还会加，这一页永远不许把内容裁掉。 */
+html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+.portal{min-height:100dvh}
+/* 用 auto 外边距居中：装得下就居中，装不下自动变 0，不会把顶上那截推到滚不到的地方
+   （safe center 老内核不认，auto margin 谁都认） */
+.portal{justify-content:flex-start}
+main{justify-content:flex-start;margin-block:auto;padding:40px 0 56px}
+header{padding-top:clamp(18px,4vh,40px)}
+@media (max-height:760px){
+  main{margin-block:0;padding:28px 0 44px}
+}

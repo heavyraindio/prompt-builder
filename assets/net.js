@@ -114,8 +114,9 @@
 
   /* ---------------- 对话 ---------------- */
 
-  /* 流式对话；onDelta(全文) 每次增量都回调一次 */
-  AB.net.chat = async function (body, onDelta) {
+  /* 流式对话；onDelta(全文) 每次增量都回调一次。
+     第三个参数是 AbortSignal —— 输入区那个 ■ 按下去就靠它把这一发掐掉 */
+  AB.net.chat = async function (body, onDelta, signal) {
     var p = AB.clients.current();
     var url, headers = {}, payload = body;
 
@@ -131,7 +132,8 @@
     var res = await fetch(url, {
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: signal
     });
 
     if (!res.ok) {
@@ -230,12 +232,64 @@
                     { type: blob.type || 'image/jpeg' });
   };
 
+  /* ---------------- 工作流 / 模型 / 模型预设 ---------------- */
+
+  function query(obj) {
+    return Object.keys(obj).map(function (k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(obj[k]);
+    }).join('&');
+  }
+
+  async function getJSON(url) {
+    var r = await fetch(url, { cache: 'no-store' });
+    var j = await r.json();
+    if (j && j.error) throw new Error(j.error);
+    return j;
+  }
+
+  /* comfy/<家族>/*.json 的清单：工作流、预设、当前选中的预设 */
+  AB.net.comfyWorkflows = function () {
+    return getJSON(AB.net.proxyBase() + '/api/comfy/workflows');
+  };
+
+  /* 一套工作流的角色表：提示词/lora 堆/分辨率/缩放/画风/大模型 各在哪 */
+  AB.net.comfyWorkflow = function (id) {
+    return getJSON(AB.net.proxyBase() + '/api/comfy/workflow?' + query({ id: id }));
+  };
+
+  /* kind: 'loras' | 'checkpoints'；family 给了就只扫该家族的模型目录（moss 走 Lora\moss） */
+  AB.net.comfyModels = function (kind, family) {
+    var q = { kind: kind || 'loras' };
+    if (family) q.family = family;
+    return getJSON(AB.net.proxyBase() + '/api/comfy/models?' + query(q));
+  };
+
+  /* 读 lora 旁边的 weilin-info.json：触发词 + 有没有预览图 */
+  AB.net.comfyLoraInfo = function (file) {
+    return getJSON(AB.net.proxyBase() + '/api/comfy/lora-info?' + query({ file: file }));
+  };
+
+  AB.net.comfyLoraImg = function (file, w) {
+    return AB.net.proxyBase() + '/api/comfy/lora-img?' + query({ file: file, w: w || 96 });
+  };
+
+  /* 预设的存 / 删 / 切（action: save | delete | activate） */
+  AB.net.comfyPreset = async function (payload) {
+    var r = await postJSON(AB.net.proxyBase() + '/api/comfy/preset', payload);
+    var j = await r.json();
+    if (j.error) throw new Error(j.error);
+    return j;
+  };
+
   /* ---------------- 出图 ---------------- */
 
-  /* 把一条提示词交给 ComfyUI，等它出图（可能几十秒） */
-  AB.net.comfyGenerate = async function (positive, engine) {
-    var r = await postJSON(AB.net.proxyBase() + '/api/comfy/generate',
-      { positive: positive, comfy: S().cfg.comfy, engine: engine || 'anima' });
+  /* 把一条提示词交给 ComfyUI，等它出图（可能几十秒）
+     body: { positive, workflow?, preset?, latent?{width,height,scale_by}, comfy? } */
+  AB.net.comfyGenerate = async function (body) {
+    var payload = Object.assign({}, body, {
+      comfy: S().cfg.comfy || AB.DEFAULT_COMFY
+    });
+    var r = await postJSON(AB.net.proxyBase() + '/api/comfy/generate', payload);
     var j = await r.json();
     if (j.error) throw new Error(j.error);
     return j;

@@ -19,6 +19,14 @@
   font:inherit;font-size:12px;padding:7px 10px;outline:none;width:100%;max-width:none}
 .danbar input:focus{border-color:var(--line-strong)}
 
+/* 图库切换：三个站当成分段按钮，不是下拉 */
+.danbar .sites{display:flex;flex:0 0 auto;border:1px solid var(--line)}
+.danbar .sites button{background:none;border:0;color:var(--dim);font:inherit;font-size:11px;
+  letter-spacing:.06em;padding:7px 11px;cursor:pointer}
+.danbar .sites button + button{border-left:1px solid var(--line)}
+.danbar .sites button:hover{color:var(--ink)}
+.danbar .sites button.on{background:var(--acc);color:var(--acc-ink);font-weight:600}
+
 /* 搜索补全下拉 */
 .acwrap{position:relative;flex:1;min-width:220px;display:flex}
 .aclist{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:25;
@@ -54,6 +62,10 @@
   font-size:9px;padding:1px 5px;letter-spacing:.08em;text-transform:uppercase}
 .danitem .sc{position:absolute;right:0;top:0;background:rgba(0,0,0,.6);color:#ddd;
   font-size:9px;padding:1px 5px}
+/* 实在加载不出来：说清楚，别让人对着空白格子猜 */
+.danitem img.bad{opacity:.1}
+.danitem.bad:after{content:'没加载出来';position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;color:var(--bad);font-size:10px;letter-spacing:.06em;text-align:center;padding:0 6px}
 .danempty{grid-column:1/-1;color:var(--dim);font-size:11.5px;line-height:1.9;padding:30px 0;text-align:center}
 .danempty code{font-family:ui-monospace,Consolas,monospace;color:var(--acc);
   background:var(--panel);padding:1px 5px}
@@ -78,7 +90,9 @@
 .danside .ph{color:var(--dim);font-size:11.5px;line-height:2;padding-top:24px}
 .danside .ph b{color:var(--acc);font-weight:600}
 .danimg{width:100%;background:#0b0a09;border:1px solid var(--line);
-  max-height:38vh;object-fit:contain;display:block;cursor:zoom-in}
+  /* 没加载完也得先占住地方 —— 不然图一撑开，下面的 tag 列表就被顶出屏幕，
+     看着像「tag 要等图加载完才出来」 */
+  min-height:180px;max-height:38vh;object-fit:contain;display:block;cursor:zoom-in}
 
 .danacts{display:flex;gap:8px;margin:11px 0 4px;flex-wrap:wrap}
 .danacts button{font:inherit;font-size:11.5px;padding:7px 13px;cursor:pointer;letter-spacing:.04em;
@@ -165,3 +179,27 @@
 .dantag{border-bottom-color:var(--line)}
 .dantag:hover{background:var(--hover)}
 .aclist{border-color:var(--line-strong)}
+
+/* V4 justified gallery */
+.dangrid{display:block;padding:3px;overflow-anchor:auto}.danbatch{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:3px}.danbatch:after{content:"";flex-grow:100000;flex-basis:0}.danbatch .danitem{height:clamp(130px,19vw,230px);width:auto;flex:calc(var(--ratio) * 100) 1 calc(var(--ratio) * clamp(130px,19vw,230px));min-width:0;padding:0;border:0;border-radius:0}.danbatch .danitem img{object-fit:contain;background:rgba(0,0,0,.16)}.danbatch .danitem .rt,.danbatch .danitem .sc{opacity:0}.danbatch .danitem:hover .rt,.danbatch .danitem:hover .sc{opacity:1}.danbatch .danitem.on{outline:2px solid var(--acc);outline-offset:-2px}.danpager input[type=number]{width:85px;background:var(--glass);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit;padding:3px}.danpager .sum{position:static}.danpager label{font-size:11px}.danbody{grid-template-columns:minmax(0,1fr) 290px}@media(max-width:800px){.danbody{grid-template-columns:minmax(0,1fr)}}
+
+/* V4: compact justified gallery */
+.danbody{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+.danside{display:none;width:min(320px,36vw);box-sizing:border-box;max-height:none}
+.danside.detail-open{display:block}
+.dangrid{display:block;padding:3px;overflow-y:auto;overflow-x:hidden}
+.danbatch{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:3px;align-content:start;align-items:flex-start}
+.danbatch .danitem{flex:none;box-sizing:border-box;padding:0;border:0;border-radius:2px;outline:0}
+.danbatch .danitem img{object-fit:contain}
+.danbatch .danitem.on{outline:2px solid var(--acc);outline-offset:-2px}
+.danbatch .rt,.danbatch .sc{opacity:0;transition:opacity .15s}
+.danbatch .danitem:hover .rt,.danbatch .danitem:hover .sc{opacity:1}
+.danpager{padding:5px 8px;gap:4px;font-size:11px}
+.danpager button,.danpager button.on{font-size:11px;min-width:24px;padding:4px 6px}
+.danpager input[type=number]{width:76px;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px;font:inherit}
+.danpager label{display:flex;align-items:center;gap:3px}
+.danbatch:after{display:none}.danbatch .danitem{min-width:0;flex:none}.danbatch .danitem img{background:transparent}
+
+/* V5: one continuous gallery across API pages */
+.danbatch{margin-bottom:0;justify-content:flex-start;align-content:start}.danbatch .danitem{background:transparent;flex:none;min-width:0;max-width:none}.danbatch .danitem img{object-fit:contain;background:transparent}
+.danvirtual{position:relative;width:100%;overflow:hidden}.danvirtual .danitem{box-sizing:border-box;border:0;border-radius:2px;padding:0;background:transparent;min-width:0}.danvirtual .danitem img{width:100%;height:100%;object-fit:contain;background:transparent}.danvirtual .danitem.on{outline:2px solid var(--acc);outline-offset:-2px}

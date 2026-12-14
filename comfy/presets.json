@@ -1,0 +1,483 @@
+{
+  "presets": {
+    "光影柔和": {
+      "workflow": "anima/turbo",
+      "family": "anima",
+      "model": "raehoshiAnima_v20.safetensors",
+      "style": "@gptxZHFyTG1808, @g1xxb, @rolua, @5ty13, @snowy bitch,",
+      "loras": [
+        {
+          "name": "画风\\dino-AnimaB_V10-V1-FFTD",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\dino-AnimaB_V10-V1-FFTD.safetensors",
+          "lora": "画风\\dino-AnimaB_V10-V1-FFTD.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\gptxZHFyTG1808lora",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\gptxZHFyTG1808lora.safetensors",
+          "lora": "画风\\gptxZHFyTG1808lora.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\kieed_v2_epoch35",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\kieed_v2_epoch35.safetensors",
+          "lora": "画风\\kieed_v2_epoch35.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\rolua (1)",
+          "weight": 0.2,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\rolua (1).safetensors",
+          "lora": "画风\\rolua (1).safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": "@rolua"
+        },
+        {
+          "name": "画风\\rei_Anima1_lora_V52",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\rei_Anima1_lora_V52.safetensors",
+          "lora": "画风\\rei_Anima1_lora_V52.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": "solo"
+        },
+        {
+          "name": "画风\\surtr945style_v1.7_epoch40",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "lora": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\snowy-bitch_v2",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\snowy-bitch_v2.safetensors",
+          "lora": "画风\\snowy-bitch_v2.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "美学提升\\mixed_styles_anima-base1_v6",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\mixed_styles_anima-base1_v6.safetensors",
+          "lora": "美学提升\\mixed_styles_anima-base1_v6.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "美学提升\\anima-base-1-masterpiece-v51",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "lora": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\pppm_style",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\pppm_style.safetensors",
+          "lora": "画风\\pppm_style.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "note": "",
+      "updated": 1791989233
+    },
+    "细致干净": {
+      "workflow": "anima/光影柔和",
+      "family": "anima",
+      "model": "raehoshiAnima_v20.safetensors",
+      "style": "@aaapair, @jenmin12, @shunfei, @5ty13, ",
+      "loras": [
+        {
+          "name": "美学提升\\anima-base-1-masterpiece-v51",
+          "weight": 0.6,
+          "text_encoder_weight": 1,
+          "display_name": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "lora": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "",
+          "hidden": false
+        },
+        {
+          "name": "画风\\aaapair",
+          "weight": 0.6,
+          "text_encoder_weight": 1,
+          "display_name": "画风\\aaapair.safetensors",
+          "lora": "画风\\aaapair.safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "",
+          "hidden": false
+        },
+        {
+          "name": "画风\\JENMIN12-ANIMA-V1 (1)",
+          "weight": 0.6,
+          "text_encoder_weight": 1,
+          "display_name": "画风\\JENMIN12-ANIMA-V1 (1).safetensors",
+          "lora": "画风\\JENMIN12-ANIMA-V1 (1).safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "",
+          "hidden": false
+        },
+        {
+          "name": "画风\\rei_Anima1_lora_V52",
+          "weight": 0.4,
+          "text_encoder_weight": 1,
+          "display_name": "画风\\rei_Anima1_lora_V52.safetensors",
+          "lora": "画风\\rei_Anima1_lora_V52.safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "solo",
+          "hidden": false
+        },
+        {
+          "name": "画风\\shunfei",
+          "weight": 0.4,
+          "text_encoder_weight": 1,
+          "display_name": "画风\\shunfei.safetensors",
+          "lora": "画风\\shunfei.safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "",
+          "hidden": false
+        },
+        {
+          "name": "画风\\surtr945style_v1.7_epoch40",
+          "weight": 0.4,
+          "text_encoder_weight": 1,
+          "display_name": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "lora": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "trigger_weight": 1,
+          "loraWorks": "",
+          "hidden": false
+        }
+      ],
+      "note": "原 api_template1.json 的配方（6 个 lora）",
+      "updated": 1790696963
+    },
+    "平涂": {
+      "workflow": "anima/光影柔和",
+      "family": "anima",
+      "model": "raehoshiAnima_v20.safetensors",
+      "style": "@z3zz, @5ty13, @shunfei, @g1xxb, ",
+      "loras": [
+        {
+          "name": "画风\\z3-V2_purged",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\z3-V2_purged.safetensors",
+          "lora": "画风\\z3-V2_purged.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\zhibuji_loom_v1",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\zhibuji_loom_v1.safetensors",
+          "lora": "画风\\zhibuji_loom_v1.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\surtr945style_v1.7_epoch40",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "lora": "画风\\surtr945style_v1.7_epoch40.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\shunfei",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\shunfei.safetensors",
+          "lora": "画风\\shunfei.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": "@shunfei"
+        },
+        {
+          "name": "画风\\kieed_v2_epoch35",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\kieed_v2_epoch35.safetensors",
+          "lora": "画风\\kieed_v2_epoch35.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "美学提升\\anima-base-1-masterpiece-v51",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "lora": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "note": "",
+      "updated": 1791214158
+    },
+    "国风水彩": {
+      "workflow": "anima/光影柔和",
+      "family": "anima",
+      "model": "raehoshiAnima_v20.safetensors",
+      "style": "@gptxZHFyTG1808, @aaapair, @rolua, ",
+      "loras": [
+        {
+          "name": "画风\\zhibuji_loom_v1",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\zhibuji_loom_v1.safetensors",
+          "lora": "画风\\zhibuji_loom_v1.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\墨械-anima_illustrious_anima",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\墨械-anima_illustrious_anima.safetensors",
+          "lora": "画风\\墨械-anima_illustrious_anima.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\gptxZHFyTG1808lora",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\gptxZHFyTG1808lora.safetensors",
+          "lora": "画风\\gptxZHFyTG1808lora.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": "@gptxzhfytg1808"
+        },
+        {
+          "name": "画风\\aaapair",
+          "weight": 0.8,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\aaapair.safetensors",
+          "lora": "画风\\aaapair.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "美学提升\\mixed_styles_anima-base1_v5",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\mixed_styles_anima-base1_v5.safetensors",
+          "lora": "美学提升\\mixed_styles_anima-base1_v5.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": "1girl"
+        },
+        {
+          "name": "美学提升\\anima-base-1-masterpiece-v51",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "lora": "美学提升\\anima-base-1-masterpiece-v51.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\rolua (2)",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\rolua (2).safetensors",
+          "lora": "画风\\rolua (2).safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\miaomiao anima Ink Animation 1.0G",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\miaomiao anima Ink Animation 1.0G.safetensors",
+          "lora": "画风\\miaomiao anima Ink Animation 1.0G.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "note": "",
+      "updated": 1792165441
+    },
+    "turbo": {
+      "workflow": "anima/turbo",
+      "family": "anima",
+      "model": "anima_turboV10.safetensors",
+      "style": "@nkss style, ",
+      "loras": [
+        {
+          "name": "美学提升\\anima_context_detailer_base10",
+          "weight": 0.2,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\anima_context_detailer_base10.safetensors",
+          "lora": "美学提升\\anima_context_detailer_base10.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "美学提升\\rendering_detailer_base10-000400",
+          "weight": -0.35,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "美学提升\\rendering_detailer_base10-000400.safetensors",
+          "lora": "美学提升\\rendering_detailer_base10-000400.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\[Zettai Shoujo (RAITA)] Assorted Doujin Style Blend Anima",
+          "weight": 0.3,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\[Zettai Shoujo (RAITA)] Assorted Doujin Style Blend Anima.safetensors",
+          "lora": "画风\\[Zettai Shoujo (RAITA)] Assorted Doujin Style Blend Anima.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\atomsphere_style_v1.2-anima-e20",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\atomsphere_style_v1.2-anima-e20.safetensors",
+          "lora": "画风\\atomsphere_style_v1.2-anima-e20.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\nkss_style_Anima_Lora_V1",
+          "weight": 0.3,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\nkss_style_Anima_Lora_V1.safetensors",
+          "lora": "画风\\nkss_style_Anima_Lora_V1.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "画风\\modare-000188",
+          "weight": 0.4,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "画风\\modare-000188.safetensors",
+          "lora": "画风\\modare-000188.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "note": "",
+      "updated": 1791558384
+    },
+    "动漫": {
+      "workflow": "moss/标准图片",
+      "family": "moss",
+      "model": "mossImageSftInt8.mbeG.safetensors",
+      "style": "nkss_style",
+      "loras": [
+        {
+          "name": "nkss-style-moss-image-sft-epoch-10",
+          "weight": 1.0,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "moss\\nkss-style-moss-image-sft-epoch-10.safetensors",
+          "lora": "moss\\nkss-style-moss-image-sft-epoch-10.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "steps": 50,
+      "cfg": 4.0,
+      "note": "",
+      "updated": 1792682272
+    },
+    "tuber": {
+      "workflow": "moss/标准图片",
+      "family": "moss",
+      "model": "mossImageSftInt8.mbeG.safetensors",
+      "style": "nkss_style",
+      "loras": [
+        {
+          "name": "nkss-style-moss-image-sft-epoch-10",
+          "weight": 1.0,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "moss\\nkss-style-moss-image-sft-epoch-10.safetensors",
+          "lora": "moss\\nkss-style-moss-image-sft-epoch-10.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        },
+        {
+          "name": "moss\\mossImageSFT8StepsDmd.IYRp",
+          "weight": 0.6,
+          "text_encoder_weight": 1.0,
+          "hidden": false,
+          "display_name": "moss\\mossImageSFT8StepsDmd.IYRp.safetensors",
+          "lora": "moss\\mossImageSFT8StepsDmd.IYRp.safetensors",
+          "trigger_weight": 1.0,
+          "loraWorks": ""
+        }
+      ],
+      "steps": 12,
+      "cfg": 1.0,
+      "note": "",
+      "updated": 1792682305
+    },
+    "原版": {
+      "workflow": "moss/标准图片",
+      "family": "moss",
+      "model": "mossImageSftInt8.mbeG.safetensors",
+      "style": "nkss_style",
+      "loras": [],
+      "steps": 50,
+      "cfg": 4.0,
+      "note": "",
+      "updated": 1792684950
+    }
+  },
+  "active": {
+    "moss": "动漫",
+    "anima": "光影柔和"
+  }
+}

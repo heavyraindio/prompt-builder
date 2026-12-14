@@ -10,16 +10,33 @@
   /* ============================ 预设包下拉 ============================ */
   /* 两套预设 id 可能同名（都叫 standard），所以分开存，切模式不互相覆盖 */
   function presetKey() {
-    return (AB.prompt.mode && AB.prompt.mode() === 'krea2') ? 'presetK2' : 'preset';
+    var m = AB.prompt.mode && AB.prompt.mode();
+    if (m === 'mossjson') return 'presetMossJson';
+    if (m === 'moss') return 'presetMoss';
+    return (m === 'krea2') ? 'presetK2' : 'preset';
   }
   function renderPresets() {
     var sel = $('#presetSel');
     if (!sel) return;
     var key = presetKey();
     var list = AB.prompt.presets();
-    sel.innerHTML = list.map(function (p) {
-      return '<option value="' + p.id + '">' + AB.esc(p.name) + '</option>';
-    }).join('');
+    sel.replaceChildren();
+    var groups = new Map();
+    list.forEach(function (p) {
+      var parent = sel;
+      if (AB.mode === 'mossjson' && p.group) {
+        if (!groups.has(p.group)) {
+          var group = document.createElement('optgroup');
+          group.label = p.group;
+          groups.set(p.group, group);
+          sel.appendChild(group);
+        }
+        parent = groups.get(p.group);
+      }
+      var option = new Option(p.name, p.id);
+      option.title = p.desc || '';
+      parent.appendChild(option);
+    });
     /* 换模式后 preset 可能还是另一套的 id，落回这套的第一个 */
     var ids = list.map(function (p) { return p.id; });
     if (ids.indexOf(AB.state.cfg[key]) < 0) AB.state.cfg[key] = ids[0] || '';
@@ -85,6 +102,20 @@
       : '不挂词库';
   }
 
+  /* ============================ AI 人格校准 ============================ */
+  function personaDefault() {
+    return (window.AB_PERSONA && window.AB_PERSONA.text) || '';
+  }
+  function notePersona() {
+    var el = $('#cPersonaNote');
+    if (!el) return;
+    var own = (AB.state.cfg.personaText || '').trim();
+    var txt = own || personaDefault();
+    el.textContent = (AB.state.cfg.personaOn === false)
+      ? '已关掉：只跑预设包。'
+      : ((own ? '自定义 ' : '默认包 ') + txt.length + ' 字符，每个请求都会贴在最前面。');
+  }
+
   /* ============================ 背景图 ============================ */
   function applyBg(v) {
     var n = Math.max(0, Math.min(60, parseInt(v, 10)));
@@ -122,32 +153,61 @@
           '画面内容不拆 tag。想改？下一轮直接说「只要人物」「光写足点」，设定一个字都不动。',
       ph: '补充要求（可空）：反推这张图 / 只要人物和光影 / 压缩到 60 词…',
       title: 'Krea2/Qwen 反推 · 反推台'
+    },
+    moss: {
+      et: 'MOSS · 标准图片',
+      es: '输出两段：清洗后的 tag 行、空行、<|块名|>分块正文。负面不输出。<br>' +
+          '丢图、丢 tag 串、或只写一句话都行。想改？下一轮说「换成夜景」「只留人物」即可。',
+      ph: '反推这张图 / 一句需求 / 一串 tag —— 例：雨夜便利店门口等车的少女',
+      title: 'MOSS 反推 · 标准图片'
+    },
+    mossjson: {
+      et: 'MOSS · Layout JSON',
+      es: '交一份官方 Layout JSON：summary + items（每个物体一个框、一句内容）。<br>' +
+          '要物体精确互锁、图内落字、或一页多格时用这个；普通场景还是走「标准图片」更省字。',
+      ph: '写一个画面：雨夜便利店门口，她刚把伞收起来… / 或丢一张图反推成 JSON',
+      title: 'MOSS 反推 · Layout JSON'
     }
   };
 
   function applyMode() {
-    var k2 = (AB.prompt.mode && AB.prompt.mode() === 'krea2');
-    var t = k2 ? MODE_TXT.krea2 : MODE_TXT.anima;
+    var m = (AB.prompt.mode && AB.prompt.mode()) || 'anima';
+    var t = MODE_TXT[m] || MODE_TXT.anima;
+    var noLib = (m !== 'anima');           /* 词库只有 anima 吃 */
 
     /* 挂个类名，CSS 想按模式微调时有抓手 */
-    document.body.classList.toggle('k2', k2);
-    document.documentElement.setAttribute('data-mode', k2 ? 'krea2' : 'anima');
+    document.body.classList.toggle('k2', noLib);
+    document.documentElement.setAttribute('data-mode', m);
 
     var brand = $('#brandName');
-    if (brand) brand.textContent = k2 ? 'KREA2' : 'ANIMA';
+    if (brand) {
+      brand.textContent = (m === 'mossjson') ? 'MOSS·JSON'
+        : (m === 'moss') ? 'MOSS'
+        : (m === 'krea2' ? 'KREA2' : 'ANIMA');
+    }
 
     /* danbooru tag 词库只对 anima 有意义：顶栏两个字段 + 设置里整块都收掉 */
     ['#libMode', '#libTip'].forEach(function (sel) {
       var el = $(sel);
       if (!el) return;
       var box = el.closest ? el.closest('.field') : null;
-      if (box) box.style.display = k2 ? 'none' : '';
+      if (box) box.style.display = noLib ? 'none' : '';
     });
     var libSec = $('#libSec');
-    if (libSec) libSec.hidden = k2;
+    if (libSec) libSec.hidden = noLib;
 
+    /* 投喂区文案：JSON / 标准图片都照常丢图 */
+    var poem = false;
+    var rh = document.querySelector('.rail .rhead span');
+    if (rh) rh.textContent = poem ? '参考画面（可空）' : '投喂区';
+    var dph = document.querySelector('#drop .dph');
+    if (dph) {
+      dph.innerHTML = poem
+        ? '丢现成漫画页<br><span>或只写一句话</span>'
+        : '拖图片进来<br><span>或点击 / Ctrl+V</span>';
+    }
 
-    /* 空态文案和输入提示跟着换，别让人拿 anima 的说明看 krea2 的输出 */
+    /* 空态文案和输入提示跟着换，别让人拿 anima 的说明看漫画的输出 */
     var et = $('#chatEmpty .et'), es = $('#chatEmpty .es'), tx = $('#txt');
     if (et) et.textContent = t.et;
     if (es) es.innerHTML = t.es;
@@ -157,17 +217,19 @@
   }
 
   /* ============================ 视图切换 ============================ */
+  var VIEWS = ['reverse', 'dan', 'preset'];
   function showView(name) {
-    var isDan = (name === 'dan');
-    var rev = $('#viewReverse'), dan = $('#viewDan');
-    if (!rev || !dan) return;
-    rev.hidden = isDan;
-    dan.hidden = !isDan;
+    if (VIEWS.indexOf(name) < 0) name = 'reverse';
+    var boxes = { reverse: $('#viewReverse'), dan: $('#viewDan'), preset: $('#viewPreset') };
+    if (!boxes.reverse || !boxes.dan) return;
+    VIEWS.forEach(function (k) { if (boxes[k]) boxes[k].hidden = (k !== name); });
     AB.$all('#viewTabs button').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.view === (isDan ? 'dan' : 'reverse'));
+      b.classList.toggle('on', b.dataset.view === name);
     });
-    AB.state.cfg.view = isDan ? 'dan' : 'reverse';
+    AB.state.cfg.view = name;
     AB.persist();
+    /* 模型预设页：第一次切过去确保清单在 */
+    if (name === 'preset' && AB.preset) AB.preset.load();
   }
 
   /* ============================ 组请求 ============================ */
@@ -205,10 +267,11 @@
 
   /* ============================ 发送 ============================ */
   /* run 只管跑一轮：userText 和 imgId 都得是定好的 */
-  async function run(userText, imgId) {
+  async function run(userText, imgId, savedTarget) {
     var S = AB.state;
     if (S.busy) return;
-
+    var target=null;
+    if(AB.prompt.mode()==='mossjson') {try{target=savedTarget===undefined?AB.mossEditor.target():savedTarget;}catch(e){AB.toast(e.message);return;}}
     var p = AB.clients.current();
     if (!p) { AB.toast('先去设置里添加连接'); return; }
     if (!S.cfg.model) { AB.toast('这个连接还没勾选模型'); return; }
@@ -230,17 +293,23 @@
     AB.images.prune();
 
     S.busy = true;
+    S.aborted = false;
     $('#send').disabled = true;
-    $('#send').textContent = '咕咕…';
+    var stopBtn = $('#stopBtn');
+    if (stopBtn) stopBtn.hidden = false;          /* 跑起来才亮出终止键 */
 
     var bubble = AB.chat.assistant('', imgId);
     var pre = bubble.querySelector('pre');
     pre.textContent = '…';
 
+    /* 这一发的终止开关：输入区那个 ■ 一按，流当场断掉 */
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    S.abort = ctl;
+
     try {
       var final = await AB.net.chat({
         model: S.cfg.model,
-        messages: buildMessages(userText, imgId),
+        messages: buildMessages(userText + (target ? "\n必须使用目标画布 "+target.width+" × "+target.height+"，所有绝对 xyxy 坐标按该画布重新构图。" : ""), imgId),
         stream: true,
         temperature: 0.6
       }, function (partial, meta) {
@@ -251,27 +320,48 @@
           pre.textContent = '…（模型在思考，已想 ' + meta.thinking + ' 字）';
         }
         $('#chat').scrollTop = $('#chat').scrollHeight;
-      });
+      }, ctl ? ctl.signal : undefined);
 
       var cleaned = AB.prompt.clean(final) || (final || '').trim();
+      if(target && cleaned){try{cleaned=JSON.stringify(AB.mossEditor.resize(AB.mossEditor.parse(cleaned),target.width,target.height),null,2);}catch(e){AB.toast("JSON 无法校验目标尺寸，请检查结果");}}
       pre.textContent = cleaned || '(这个模型什么都没返回 —— 换个模型，或检查连接模式)';
       if (!cleaned) pre.style.color = 'var(--bad)';
 
       /* ask / img 记下来，「重跑这次」要用 */
-      S.msgs.push({ role: 'assistant', text: cleaned, ask: userText, img: imgId || null });
+      S.msgs.push({ role: 'assistant', text: cleaned, ask: userText, img: imgId || null, target: target });
       bubble.dataset.mi = String(S.msgs.length - 1);
     } catch (err) {
-      pre.remove();
-      bubble.insertAdjacentHTML('afterbegin',
-        '<div class="err">连不上／出错：' + AB.esc(err.message) +
-        '<br>' + (S.cfg.mode === 'direct'
-          ? '直连被跨域拦了的话，改成代理模式：先双击 start.bat 再刷新本页。'
-          : '确认 start.bat 开着，且设置里的代理地址是 http://127.0.0.1:8899') + '</div>');
-      S.msgs.pop();
+      var aborted = S.aborted ||
+        (err && (err.name === 'AbortError' || /abort/i.test(String(err.message || ''))));
+      var partial = (pre.textContent || '').trim();
+
+      if (aborted) {
+        /* 手动终止：半成品不扔，留在气泡里，下一轮可以接着改 */
+        if (partial && partial !== '…') {
+          var keep = AB.prompt.clean(partial) || partial;
+          pre.textContent = keep;
+          S.msgs.push({ role: 'assistant', text: keep, ask: userText, img: imgId || null });
+          bubble.dataset.mi = String(S.msgs.length - 1);
+          AB.note('已终止本轮 —— 上面是终止前收到的部分，可以接着让它改');
+        } else {
+          bubble.remove();
+          S.msgs.pop();
+          AB.note('已终止本轮，没收到内容');
+        }
+      } else {
+        pre.remove();
+        bubble.insertAdjacentHTML('afterbegin',
+          '<div class="err">连不上／出错：' + AB.esc(err.message) +
+          '<br>' + (S.cfg.mode === 'direct'
+            ? '直连被跨域拦了的话，改成代理模式：先双击 start.bat 再刷新本页。'
+            : '确认 start.bat 开着，且设置里的代理地址是 http://127.0.0.1:8899') + '</div>');
+        S.msgs.pop();
+      }
     } finally {
       S.busy = false;
+      S.abort = null;
       $('#send').disabled = false;
-      $('#send').textContent = '反推 ↵';
+      if (stopBtn) stopBtn.hidden = true;
     }
   }
 
@@ -280,10 +370,14 @@
     var text = $('#txt').value.trim();
     var pendingId = AB.state.pending;
     if (!text && !pendingId) { AB.toast('先丢一张图，或写句话'); return; }
-    var ut = text || (pendingId ? '反推这张图，只输出正向提示词' : '沿用上一版，按我的要求修改');
+    var m = (AB.prompt && AB.prompt.mode && AB.prompt.mode()) || 'anima';
+    var tip = (m === 'moss' || m === 'mossjson') ? '反推这张图' : '反推这张图，只输出正向提示词';
+    var ut = text || (pendingId ? tip : '沿用上一版，按我的要求修改');
+    var target;
+    if(m==='mossjson'){try{target=AB.mossEditor.target();}catch(e){AB.toast(e.message);return;}}
     $('#txt').value = '';
     autoSize();
-    run(ut, pendingId);
+    run(ut, pendingId, target);
   }
 
   /* 重跑某条结果对应的那一轮：要求原样、图片原样，直接再来一次 */
@@ -294,10 +388,48 @@
     var im = m.img ? AB.state.imgs.get(m.img) : null;
     var alive = !!(im && im.active);
     if (m.img && !alive) AB.toast('原图已被清掉，这轮只按文字重跑');
-    run(m.ask, alive ? m.img : null);
+    run(m.ask, alive ? m.img : null, m.target);
   }
 
   /* ============================ 设置抽屉 ============================ */
+  var galConf = null;          // /api/danconf 拿回来的整份图库配置（三个站各一份）
+
+  /* 站点换了：把该站存过的账号填进格子，顺便换提示语 */
+  function fillGalFields(site) {
+    var login = $('#cDanLogin'), key = $('#cDanKey'), hint = $('#cGalHint'), note = $('#danCfgNote');
+    if (!login || !key) return;
+    var one = site;
+    if (galConf) {
+      (galConf.sites || []).some(function (s) { if (s.id === site) { one = s; return true; } return false; });
+    }
+    var isSiteObj = one && one.id;
+    var lname = isSiteObj ? (one.login || '') : '';
+    var uname = isSiteObj ? (one.user_id || '') : '';
+    var hasKey = isSiteObj ? !!one.has_key : false;
+    login.value = site === 'gelbooru' ? (uname || lname) : lname;
+    login.placeholder = site === 'gelbooru' ? 'user_id（Gelbooru 个人页里那串数字）'
+      : (site === 'danbooru' ? '用户名' : '这个站不用填');
+    login.disabled = (site === 'safebooru' || site === 'konachan');
+    key.value = '';
+    key.placeholder = hasKey ? '已保存（留空则不改）' : 'API Key';
+    key.disabled = (site === 'safebooru' || site === 'konachan');
+    if (hint) {
+      hint.textContent = site === 'gelbooru'
+        ? 'Gelbooru 不用填也能用（走网页版，一页 42 张）；填了 user_id + API Key 才走 dapi。'
+        : (site === 'safebooru'
+            ? 'Safebooru 不需要账号，填了代理就能搜。'
+            : (site === 'konachan'
+                ? 'Konachan 不需要账号，但它挂在 Cloudflare 后面，代理节点得能过验证。'
+                : 'Danbooru 填了能突破匿名限制：一次能搜多个 tag，翻页也更远。'));
+    }
+    if (note) {
+      note.textContent = site === 'gelbooru'
+        ? (hasKey ? '已填 key，Gelbooru 可用' : '没填 key，Gelbooru 搜不了')
+        : ((site === 'safebooru' || site === 'konachan') ? site + ' 免登录'
+                                : (hasKey ? '已登录，一次可搜多个 tag' : '没填账号：一次最多搜 2 个 tag'));
+    }
+  }
+
   function openDrawer() {
     var c = AB.state.cfg;
     $('#cMode').value = c.mode;
@@ -314,22 +446,23 @@
       });
     }
     $('#cExtra').value = c.extra;
+    var po = $('#cPersonaOn');
+    if (po) po.checked = c.personaOn !== false;
+    var pt = $('#cPersona');
+    if (pt) pt.value = c.personaText || '';
+    notePersona();
     $('#connForm').hidden = true;
     $('#libMode').value = c.libMode || 'nsfw';
 
-    /* D 站配置：代理、账号、key */
+    /* 图库配置：代理、站点账号 */
     if (AB.net.danConf) {
       AB.net.danConf().then(function (d) {
-        $('#cDanProxy').value = d.proxy || '';
-        $('#cDanLogin').value = d.login || '';
-        $('#cDanKey').value = '';
-        $('#cDanKey').placeholder = d.has_key ? '已保存（留空则不改）' : 'API Key';
-        var n = $('#danCfgNote');
-        if (n) {
-          n.textContent = d.authed ? '已登录，一次可搜多个 tag'
-            : (d.proxy ? '没填账号：一次最多搜 2 个 tag（翻页上限 1000 页，匿名也一样）'
-                       : '还没挂代理，图库连不上');
-        }
+        if (!d) return;
+        galConf = d;
+        var sel = $('#cGalSite');
+        if (sel) sel.value = d.site || 'danbooru';
+        if ($('#cDanProxy')) $('#cDanProxy').value = d.proxy || '';
+        fillGalFields((sel && sel.value) || d.site || 'danbooru');
       });
     }
     AB.clients.renderList();
@@ -345,14 +478,25 @@
     c.limit = Math.max(1, parseInt($('#cLimit').value, 10) || 5);
     c.bgImg = applyBg($('#cBg').value);
     c.extra = $('#cExtra').value;
+    var po = $('#cPersonaOn');
+    var pt = $('#cPersona');
+    if (po) c.personaOn = po.checked;
+    if (pt) c.personaText = pt.value;
     AB.persist();
 
-    /* D 站配置走服务端文件 */
+    /* 图库配置走服务端文件（三个站各存一份，代理共用） */
     if (AB.net.danConfSave) {
-      var dan = { proxy: $('#cDanProxy').value.trim(), login: $('#cDanLogin').value.trim() };
+      var gsite = $('#cGalSite') ? $('#cGalSite').value : 'danbooru';
+      var gval = $('#cDanLogin') ? $('#cDanLogin').value.trim() : '';
+      var dan = { site: gsite, proxy: $('#cDanProxy').value.trim() };
+      if (gsite === 'gelbooru') { dan.user_id = gval; dan.login = gval; }
+      else if (gsite === 'danbooru') { dan.login = gval; }
       var dk = $('#cDanKey').value.trim();
       if (dk) dan.api_key = dk;                    // 留空表示不改
-      try { await AB.net.danConfSave(dan); } catch (e) {}
+      try {
+        await AB.net.danConfSave(dan);
+        if (AB.dan && AB.dan.switchSite && AB.dan.site() !== gsite) AB.dan.switchSite(gsite);
+      } catch (e) {}
     }
 
     AB.images.renderRounds();
@@ -381,6 +525,19 @@
     });
 
     $('#send').onclick = send;
+
+    /* 终止键：断掉当前这一发，内容留着 */
+    var sb = $('#stopBtn');
+    if (sb) sb.onclick = function () {
+      var S = AB.state;
+      if (!S.busy || !S.abort) return;
+      S.aborted = true;
+      sb.disabled = true;
+      AB.toast('正在终止…');
+      try { S.abort.abort(); } catch (e) {}
+      setTimeout(function () { sb.disabled = false; }, 1200);
+    };
+
     txt.addEventListener('input', autoSize);
     txt.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
@@ -436,6 +593,7 @@
     $('#cfgBtn').onclick = openDrawer;
     $('#drawer').onclick = function (e) { if (e.target.id === 'drawer') $('#drawer').classList.remove('on'); };
     $('#save').onclick = saveSettings;
+    if ($('#cGalSite')) $('#cGalSite').onchange = function () { fillGalFields(this.value); };
     $('#syncTo').onclick = async function () {
       var ok = await AB.net.pushToServer();
       AB.clients.status(ok ? 'providers.json 已更新' : '写回失败（代理模式才支持）');
@@ -481,6 +639,29 @@
       renderLib();
       AB.persist();
     };
+
+    /* AI 人格校准 */
+    var pon = $('#cPersonaOn');
+    if (pon) pon.onchange = function () {
+      AB.state.cfg.personaOn = pon.checked;
+      AB.persist();
+      notePersona();
+    };
+    var pres = $('#cPersonaReset');
+    if (pres) pres.onclick = function () {
+      AB.state.cfg.personaText = '';
+      var ta = $('#cPersona');
+      if (ta) ta.value = '';
+      AB.persist();
+      notePersona();
+      AB.toast('已恢复默认校准包');
+    };
+    var pta = $('#cPersona');
+    if (pta) pta.onchange = function () {
+      AB.state.cfg.personaText = pta.value;
+      AB.persist();
+      notePersona();
+    };
   }
 
   /* ============================ 启动 ============================ */
@@ -494,17 +675,16 @@
     bind();
     AB.images.renderGrid();
 
-    if (AB.dan) AB.dan.init();
-
-    /* ?view=dan&q=hatsune_miku 可以直接落到图库并搜一把 */
-    var url = new URLSearchParams(location.search);
-    var wantDan = url.get('view') === 'dan' || AB.state.cfg.view === 'dan';
-    showView(wantDan ? 'dan' : 'reverse');
-    var urlQ = url.get('q');
-    if (AB.dan) {
-      if (urlQ) AB.dan.search(urlQ);
-      /* dan.init() 里已经拉过一屏最新，这里不用重复 */
+    /* 模型预设页：绑定 + 预读工作流与模型清单（出图弹窗要用） */
+    if (AB.preset) {
+      AB.preset.init();
+      setTimeout(function () { AB.preset.load().catch(function () {}); }, 0);
     }
+
+    /* ?view=dan&q=hatsune_miku 可以直接落到图库并搜一把；?view=preset 直接进预设页。
+       不带参数一律先开反推（不再记上次停在哪个页签）。 */
+    var url = new URLSearchParams(location.search);
+    showView(url.get('view') || 'reverse');
 
     await AB.net.bootServer();
     AB.clients.renderTop();
@@ -515,6 +695,14 @@
       AB.applyUi(ui);
       applyBg(AB.state.cfg.bgImg);
       noteBg(ui);
+    }
+
+    /* 图库这会儿才上线：开关已经拿到了，图片该走哪条路照它来 */
+    if (AB.dan) {
+      AB.dan.init();
+      var urlQ = new URLSearchParams(location.search).get('q');
+      if (urlQ) AB.dan.search(urlQ);
+      /* 没带 q 的话，init 里已经拉过一屏最新，不用重复 */
     }
   }
 

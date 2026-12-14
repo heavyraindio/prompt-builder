@@ -7,10 +7,22 @@
   'use strict';
   var P = window.PRESET_PACK;            /* anima 那套：tag 为主 + 结尾一句自然语言 */
   var K = window.PRESET_PACK_KREA2;      /* krea2 那套：元信息 tag 行 + 一整段散文 */
+  var MO = window.PRESET_PACK_MOSS;      /* moss 那套：tag 行 + 闭合标签分块 + NEGATIVE */
+  var MJ = window.PRESET_PACK_MOSS_JSON; /* moss JSON 那套：官方 Layout JSON */
 
-  /* 走哪套：reverse.html?mode=krea2 切到 Krea2，默认 anima */
-  AB.mode = (new URLSearchParams(location.search).get('mode') === 'krea2') ? 'krea2' : 'anima';
-  function pack() { return (AB.mode === 'krea2' && K) ? K : P; }
+  /* 走哪套：reverse.html?mode=krea2 / ?mode=moss / ?mode=mossjson 切，默认 anima */
+  AB.mode = (function () {
+    var m = new URLSearchParams(location.search).get('mode');
+    if (m === 'krea2') return 'krea2';
+    if (m === 'mossjson') return MJ ? 'mossjson' : 'moss';
+    if (m === 'moss') return 'moss';
+    return 'anima';
+  })();
+  function pack() {
+    if (AB.mode === 'mossjson' && MJ) return MJ;
+    if (AB.mode === 'moss' && MO) return MO;
+    return (AB.mode === 'krea2' && K) ? K : P;
+  }
 
   /* ---------------- 词库挂载 ---------------- */
 /* 模式 → 要挂的条目 id：sfw 只要 tier=sfw 的；nsfw 全挂；custom 用用户勾的 */
@@ -31,6 +43,23 @@ P.libChars = function (ids) {
              .reduce(function (s, l) { return s + l.text.length; }, 0);
 };
 
+  /* ---------------- AI 人格校准（前置层） ---------------- */
+  /* 每次反推/生图前，把校准包贴在 system 最前面。设置里能改、能关。 */
+  function personaBlock() {
+    var c = (AB.state && AB.state.cfg) || {};
+    if (c.personaOn === false) return '';
+    var t = (typeof c.personaText === 'string' && c.personaText.trim())
+      ? c.personaText
+      : ((window.AB_PERSONA && window.AB_PERSONA.text) || '');
+    if (!t.trim()) return '';
+    return t.trim() +
+      '\n\n【以上是你的运行人格与行为准则。以下才是本次任务；两者冲突时，输出格式以任务规则为准。】\n\n';
+  }
+  P.personaBlock = personaBlock;
+  if (K) K.personaBlock = personaBlock;
+  if (MO) MO.personaBlock = personaBlock;
+  if (MJ) MJ.personaBlock = personaBlock;
+
   /* ---------------- system 组装 ---------------- */
 /* 组装 system：base + 预设增量 + 挂载的词库 + 输出协议 + 用户追加
    两个包结构一样，共用这一份逻辑 */
@@ -45,7 +74,7 @@ function buildFrom(PAK, presetId, extra, libIds) {
     baseText = baseText.replace(x.from, x.to);
   });
 
-  var s = baseText + "\n\n" + p.rules + "\n\n" + P.protocol;
+  var s = personaBlock() + baseText + "\n\n" + p.rules + "\n\n" + P.protocol;
 
   var libs = P.library || [];
   var picked = (libIds && libIds.length)
@@ -60,6 +89,8 @@ function buildFrom(PAK, presetId, extra, libIds) {
 }
 P.build = function (a, b, c) { return buildFrom(P, a, b, c); };
 if (K) K.build = function (a, b, c) { return buildFrom(K, a, b, c); };
+if (MO) MO.build = function (a, b, c) { return buildFrom(MO, a, b, c); };
+if (MJ) MJ.build = function (a, b, c) { return buildFrom(MJ, a, b, c); };
 
   /* ---------------- 输出清洗 ---------------- */
   /* 模板已内置质量词与光影，模型偶尔仍会硬塞，这里按 tag 剔除 */
@@ -132,22 +163,83 @@ function appendTags(text, raw){
     return head + '\n\n' + body;
   }
 
+  /* moss 那套是「tag 行 + 空行 + 分块正文」，负面不输出。
+     三件事：剥围栏与前缀、把模型硬塞的 NEGATIVE 段整段砍掉、别把分块标签拆散 */
+  function cleanMoss(t) {
+    var s = (t || '').replace(/```[a-z]*/gi, '').trim();
+    s = s.replace(/^(正面提示词|正面|positive|prompt|提示词|正向)\s*[:：]\s*/i, '').trim();
+    /* 负面一律不留：见到 NEGATIVE / 负面 / 反向提示词 就地从这里截断 */
+    var cut = s.search(/\n?\s*(?:NEGATIVE|negative|负面提示词|负面|反向提示词)\s*[:：]/);
+    if (cut > -1) s = s.slice(0, cut);
+    s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return s;
+  }
+
+  /* 出图时把正文和负面拆开：负面进工作流的 negative 节点（moss 现在不产出负面，留着兼容旧记录） */
+  function splitNegative(t) {
+    var s = String(t || '');
+    var m = s.match(/\n\s*(?:NEGATIVE|negative|负面提示词|负面|反向提示词)\s*[:：]\s*([\s\S]*)$/);
+    if (!m) return { positive: s.trim(), negative: '' };
+    var keep = [];
+    var lines = m[1].split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i].trim();
+      if (!L) break;
+      keep.push(L);
+    }
+    return { positive: s.slice(0, m.index).trim(),
+             negative: keep.join(' ').replace(/\s+/g, ' ').trim() };
+  }
+
+  /* 出图时把正文和负面拆开：负面进工作流的 negative 节点 */
+  function splitNegative(t) {
+    var s = String(t || '');
+    var m = s.match(/\n\s*(?:NEGATIVE|negative|负面提示词|负面|反向提示词)\s*[:：]\s*([\s\S]*)$/);
+    if (!m) return { positive: s.trim(), negative: '' };
+    var keep = [];
+    var lines = m[1].split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i].trim();
+      if (!L) break;
+      keep.push(L);
+    }
+    return { positive: s.slice(0, m.index).trim(),
+             negative: keep.join(' ').replace(/\s+/g, ' ').trim() };
+  }
+
+  /* moss JSON：只留那个 JSON 对象本体，围栏、前缀、后面的寒暄全砍掉 */
+  function cleanMossJson(t) {
+    var s = (t || '').replace(/```[a-z]*/gi, '').trim();
+    var a = s.indexOf('{');
+    var b = s.lastIndexOf('}');
+    if (a > -1 && b > a) s = s.slice(a, b + 1).trim();
+    return s;
+  }
+
   AB.prompt = {
     mode: function () { return AB.mode; },
     /* 当前设置对应的完整 system */
     system: function () {
       var c = AB.state.cfg;
-      /* 两套预设各记各的 id，来回切模式不会串味 */
-      var pid = (AB.mode === 'krea2') ? (c.presetK2 || c.preset) : c.preset;
-      /* krea2 不吃 danbooru tag 词库，那边一律不挂 */
-      var ids = (AB.mode === 'krea2') ? [] : P.libIds(c.libMode, c.libs);
+      /* 每套预设各记各的 id，来回切模式不会串味 */
+      var pid = (AB.mode === 'krea2') ? (c.presetK2 || c.preset)
+              : (AB.mode === 'moss') ? (c.presetMoss || c.preset)
+              : (AB.mode === 'mossjson') ? (c.presetMossJson || c.preset)
+              : c.preset;
+      /* danbooru 词库只有 anima 吃：krea2 是散文，moss 自带规则，一律不挂 */
+      var ids = (AB.mode === 'anima') ? P.libIds(c.libMode, c.libs) : [];
       return buildFrom(pack(), pid, c.extra, ids);
     },
     libIds:   function (mode, custom) { return P.libIds(mode, custom); },
     libChars: function (ids) { return P.libChars(ids); },
     library:  function () { return P.library || []; },
     presets:  function () { return (pack() || {}).presets || []; },
-    clean:    function (t) { return (AB.mode === 'krea2') ? cleanKrea2(t) : naked(t); },
+    clean:    function (t) {
+      if (AB.mode === 'mossjson') return cleanMossJson(t);
+      if (AB.mode === 'moss') return cleanMoss(t);
+      return (AB.mode === 'krea2') ? cleanKrea2(t) : naked(t);
+    },
+    splitNegative: splitNegative,
     stripBanned: stripBanned,
     addTags:  appendTags
   };

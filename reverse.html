@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anima 反推 · 反推台</title>
-<link rel="icon" href="assets/icon.png">
-<link rel="stylesheet" href="assets/base.css">
-<link rel="stylesheet" href="assets/reverse.css">
-<link rel="stylesheet" href="assets/dan.css">
+<link rel="icon" href="assets/icon.png?v=72">
+<link rel="stylesheet" href="assets/base.css?v=20261110d">
+<link rel="stylesheet" href="assets/reverse.css?v=20261110d">
+<link rel="stylesheet" href="assets/dan.css?v=7-gallery">
+<link rel="stylesheet" href="assets/preset.css?v=20261110d">
+<link rel="stylesheet" href="assets/modern.css?v=7-glass">
+<link rel="stylesheet" href="assets/studio.css?v=72">
 </head>
 <body>
 <div class="app">
@@ -19,6 +22,7 @@
     <div class="tabs" id="viewTabs">
       <button data-view="reverse" class="on">反推</button>
       <button data-view="dan">图库</button>
+      <button data-view="preset">模型预设</button>
     </div>
     <div class="hmeta">
       <div class="rounds" id="rounds" title="最近图片轮次"></div>
@@ -43,42 +47,45 @@
     <div class="field"><span id="libTip"></span></div>
     <div class="field">连接 <select id="provSel"></select></div>
     <div class="field">模型 <select id="modelSel"></select></div>
+    <div class="field">配方 <button class="mini" id="pickTag" title="出图时用哪套；点一下去模型预设页改">工作流原值</button></div>
     <div class="field"><span id="pvnote" class="warn"></span></div>
     <div class="field" style="margin-left:auto"><span id="modeTag">—</span></div>
   </div>
 
   <main>
     <aside class="rail">
-      <div class="rhead"><span>投喂区</span>
+      <div class="rhead"><span>参考图片</span>
         <span style="display:flex;align-items:center;gap:8px">
           <span class="cnt" id="imgCnt">0 张</span>
           <button class="mini" id="clearImg" title="抹掉所有图片数据，只留文字记忆">清空图片</button>
         </span>
       </div>
       <div class="drop" id="drop">
-        <div class="dph">拖图片进来<br><span>或点击 / Ctrl+V</span></div>
+        <div class="dph"><i class="ico" data-i="images" aria-hidden="true"></i>拖放图片到这里<br><span>或点击 / Ctrl+V</span></div>
       </div>
       <div class="grid" id="grid"></div>
-      <div class="rfoot">超 <b>3MB</b> 自动压缩再发；满 <b id="limNote">5</b> 轮后，最早那轮的图片从内存抹除，只留文字记忆。</div>
+      <div class="rfoot">超 <b>3MB</b> 或长边超 4096px 自动等比压缩；满 <b id="limNote">5</b> 轮后，最早那轮的图片从内存抹除，只留文字记忆。</div>
     </aside>
     <section class="chat" id="chat">
       <div class="empty" id="chatEmpty">
-        <div class="et">只出正向提示词</div>
-        <div class="es">丢图 + 一句话（可空），拿回一整段可直接复制的 prompt。<br>
-          想改？下一轮直接说「改成黑发」「去掉场景」，其他一个字都不会动。</div>
+        <i class="ico" data-i="sparkles" aria-hidden="true"></i><div class="et">开始图片反推</div>
+        <div class="es">上传参考图片，可选填写补充要求，生成可复制的提示词。<br>
+          想改？下一轮直接说「改成黑发」「去掉场景」，可继续调整生成结果。</div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="pending" id="pending"></div>
+    <div class="pending" id="pending"></div><div class="mjtarget">目标画布 <select id="mjSize"><option value="auto">自动</option><option value="1024x1024">1024×1024</option><option value="1024x1536">1024×1536</option><option value="1536x1024">1536×1024</option><option value="custom">自定义</option></select><input id="mjW" type="number" value="1024" step="16" aria-label="宽"> × <input id="mjH" type="number" value="1024" step="16" aria-label="高"></div>
     <textarea id="txt" rows="1" placeholder="补充要求（可空）：反推这张图 / 只留人物和服装 / 改成夜景…"></textarea>
     <button class="send" id="send">反推 ↵</button>
+    <button class="stopbtn" id="stopBtn" hidden title="终止本次反推" aria-label="终止本次反推">■</button>
   </footer>
   </div><!-- /viewReverse -->
 
   <section class="dan" id="viewDan" hidden>
     <div class="danbar">
+      <div class="sites" id="danSites"></div>
       <div class="acwrap">
         <input id="danKw" placeholder="tag 组合，空格分隔 —— 例：hatsune_miku solo 1girl" autocomplete="off">
         <div class="aclist" id="danAc" hidden></div>
@@ -96,6 +103,96 @@
     </div>
     <div class="danpager" id="danPager"></div>
   </section>
+
+  <section class="pre" id="viewPreset" hidden>
+    <aside class="praf">
+      <div class="prafh">工作流<span class="stat" id="pwStat"></span></div>
+      <div class="pwlist" id="pwList"></div>
+      <div class="prafh mt">预设<span class="stat" id="plStat"></span></div>
+      <div class="plist" id="plist"></div>
+      <button class="ghost pfull" id="pNew">从当前配方新建</button>
+      <div class="ptip">点预设名 = 切到它（出图时就用它）。<br>分辨率与缩放比例不进预设，改完立刻生效。</div>
+    </aside>
+
+    <div class="pmain">
+      <div class="pmhead">
+        <div class="pwho"><b id="pWfName">—</b><span class="stat" id="pWfPath"></span></div>
+        <div class="pbtns">
+          <button class="ghost" id="pReload">重读工作流</button>
+          <button class="ghost" id="pRevert">还原成工作流值</button>
+          <button class="send" id="pSave">保存为预设</button>
+        </div>
+      </div>
+
+      <div class="pgrid">
+        <section class="card">
+          <div class="ch">大模型<span class="stat" id="pModelNode"></span></div>
+          <select id="pModel"></select>
+          <div class="pnote" id="pModelNote"></div>
+        </section>
+
+        <section class="card">
+          <div class="ch">分辨率 / 缩放 Latent<span class="stat" id="pLatNode"></span></div>
+          <div class="prow">
+            <input id="pW" type="number" min="64" step="8">
+            <span class="x">×</span>
+            <input id="pH" type="number" min="64" step="8">
+            <span class="chips" id="pChips"></span>
+          </div>
+          <div class="prow">
+            <span class="plab">缩放比例</span>
+            <input id="pScaleR" type="range" min="1" max="2" step="0.01">
+            <input id="pScale" type="number" min="0.1" max="4" step="0.05">
+          </div>
+          <div class="pnote">这两项实时生效，不进预设。</div>
+        </section>
+
+        <section class="card">
+          <div class="ch">采样 · 步数 / CFG<span class="stat" id="pSamplerNode"></span></div>
+          <div class="prow">
+            <span class="plab">Steps</span>
+            <input id="pSteps" type="number" min="1" max="200" step="1">
+            <span class="plab">CFG</span>
+            <input id="pCfg" type="number" min="0" max="30" step="0.1">
+          </div>
+          <div class="pnote" id="pNegNode">没认到负面节点</div>
+        </section>
+
+        <section class="card wide">
+          <div class="ch">画风触发词<span class="stat" id="pStyleNode"></span></div>
+          <textarea id="pStyle" rows="2" placeholder="@xxx, @yyy, "></textarea>
+        </section>
+
+        <section class="card wide">
+          <div class="ch">Lora 堆<span class="stat" id="pLoraStat"></span>
+            <span class="ladd">
+              <input id="pLoraFind" placeholder="搜 lora 名 / 文件夹" autocomplete="off">
+              <button class="ghost" id="pLoraAdd">添加</button>
+              <button class="ghost" id="pLoraClear">清空</button>
+            </span>
+          </div>
+          <div class="aclist" id="pLoraAc" hidden></div>
+          <div class="llist" id="pLoraRows"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="psave" id="pSaveBox" hidden>
+  <div class="psb">
+    <h3>存成预设</h3>
+    <label>预设名<input id="pName" type="text" placeholder="细致干净"></label>
+    <div class="pq" id="pKeepQ">大模型要一起存进预设吗？</div>
+    <div class="pnote" id="pKeepNote"></div>
+    <div class="prow2">
+      <button class="ghost" id="pKeepYes">连模型一起存</button>
+      <button class="ghost" id="pKeepNo">只存 lora 与触发词</button>
+    </div>
+    <div class="prow2 end">
+      <button class="ghost" id="pSaveCancel">取消</button>
+    </div>
+  </div>
 </div>
 
 <div class="drawer" id="drawer">
@@ -106,8 +203,8 @@
 
     <div class="cform" id="connForm" hidden>
       <label>名称（可留空，自动取域名）<input id="fName" type="text" placeholder="我的中转"></label>
-      <label>接口地址<input id="fBase" type="text" placeholder="https://xxx.com/v1"></label>
-      <label>API Key<input id="fKey" type="password" placeholder="sk-...  （本机可留空）">
+      <label>接口地址<input id="fBase" type="text" placeholder="填写模型服务地址"></label>
+      <label>API Key<input id="fKey" type="password" placeholder="填写密钥  （本机可留空）">
         <span class="hint">key 只写进本机浏览器，不会存进 providers.json；转发时随请求临时带上。</span></label>
 
       <div class="row2">
@@ -136,7 +233,7 @@
     </label>
     <label>代理地址<input id="cProxy" type="text" placeholder="http://127.0.0.1:8899"></label>
     <label>ComfyUI 地址<input id="cComfy" type="text" placeholder="http://127.0.0.1:8188">
-      <span class="hint">出图按钮走这里。工作流都在 comfy/ 下（API 格式）：anima 走 api_template.json，Krea2 走 api_krea2_t2i.json，Qwen2.1 走 api_qwen21_t2i.json。</span>
+      <span class="hint">出图按钮走这里。工作流按家族分文件夹放 comfy/ 下（API 格式）：anima/、krea2/、qwen/，文件名即显示名，丢进去就自动认出来。lora 堆、画风触发词、大模型、分辨率在「模型预设」页调。</span>
     </label>
     <label>背景图不透明度
       <div class="row2">
@@ -153,17 +250,39 @@
       <textarea class="dwtx" id="cExtra" placeholder="例如：永远不写画师 tag；人物体型默认 slender"></textarea>
     </label>
 
-    <h3 class="mt">图库（Danbooru）</h3>
-    <label>代理地址
-      <input id="cDanProxy" type="text" placeholder="http://127.0.0.1:7897">
-      <span class="hint">D 站在墙外，直连会超时。填上你本机的代理端口，图片也走它。</span>
+    <h3 class="mt">AI 人格校准</h3>
+    <label>开关
+      <div class="row2">
+        <label class="mck" style="flex:1"><input type="checkbox" id="cPersonaOn" checked><span>每次反推 / 生图前先校准</span></label>
+        <button class="ghost" id="cPersonaReset" style="flex:0 0 auto">恢复默认</button>
+      </div>
+      <span class="hint">校准包贴在 system 最前面，模型先按这个人格与准则运转，再干本页的活。关掉就只跑预设包。</span>
+    </label>
+    <label>校准文本（可改）
+      <textarea class="dwtx" id="cPersona" rows="6" placeholder="留空 = 用 data/persona.js 里的默认包"></textarea>
+      <span class="hint" id="cPersonaNote">留空用默认包；改了只存本机浏览器。</span>
+    </label>
+
+    <h3 class="mt">图库</h3>
+    <label>当前图库
+      <select id="cGalSite">
+        <option value="danbooru">Danbooru</option>
+        <option value="gelbooru">Gelbooru</option>
+        <option value="safebooru">Safebooru</option>
+        <option value="konachan">Konachan</option>
+      </select>
+      <span class="hint">下面这几格只对上面选中的站生效；三个站的账号可以各存一份。</span>
+    </label>
+    <label>代理地址（三个站共用）
+      <input id="cDanProxy" type="text" placeholder="可选，留空直连">
+      <span class="hint">这些站都在墙外，直连会超时。填上你本机的代理端口，图片也走它。</span>
     </label>
     <label>账号与 API Key（可选）
       <div class="row2">
-        <input id="cDanLogin" type="text" placeholder="用户名">
+        <input id="cDanLogin" type="text" placeholder="用户名 / user_id">
         <input id="cDanKey" type="password" placeholder="API Key">
       </div>
-      <span class="hint">填了能突破匿名限制：搜索 tag 不再卡 2 个，翻页也不止 25 页。在 D 站 My Account → API Key 里拿。</span>
+      <span class="hint" id="cGalHint">Danbooru 填用户名 + API Key；Gelbooru 填 user_id + API Key（现在匿名不给 dapi）；Safebooru 不用填。</span>
     </label>
     <span class="stat" id="danCfgNote"></span>
 
@@ -192,14 +311,18 @@
 <script src="data/presets.js"></script>
 <script src="data/library.js"></script>
 <script src="data/presets-krea2.js"></script>
-<script src="assets/core.js"></script>
-<script src="assets/theme.js"></script>
-<script src="assets/net.js"></script>
-<script src="assets/prompt.js"></script>
-<script src="assets/images.js"></script>
-<script src="assets/clients.js"></script>
-<script src="assets/chat.js"></script>
-<script src="assets/dan.js"></script>
-<script src="assets/app.js"></script>
+<script src="data/presets-moss.js?v=10.4"></script>
+<script src="data/persona.js"></script>
+<script src="assets/core.js?v=20261110d"></script>
+<script src="assets/theme.js?v=20261110d"></script>
+<script src="assets/net.js?v=20261110d"></script>
+<script src="assets/prompt.js?v=20261110d"></script>
+<script src="assets/images.js?v=20261213c"></script>
+<script src="assets/clients.js?v=20261110d"></script>
+<script src="assets/chat.js?v=7"></script>
+<script src="assets/dan.js?v=7-gallery"></script>
+<script src="assets/preset.js?v=20261110d"></script>
+<script src="assets/moss-editor.js?v=7"></script>
+<script src="assets/app.js?v=7.1"></script>
 </body>
 </html>

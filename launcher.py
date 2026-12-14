@@ -3,10 +3,11 @@
 Anima 反推台 · 本地启动器
 - 点「开始」= 起本地服务，日志就在窗口里看，不弹黑框
 - 背景图与不透明度在这儿调，写进 providers.json，网页一刷新就跟着变
-- 界面浅蓝，白卡片，克制为上
+- 界面深蓝配薄荷绿
 =========================================================================="""
 import importlib.util
 import json
+import time
 
 # 下面这几个是给 PyInstaller 看的：server.py 是启动时用 importlib 动态载进来的，
 # 打包器扫不到它的依赖，漏一个就会报 No module named 'http.server' 这类错
@@ -21,7 +22,16 @@ import urllib.parse         # noqa: F401  D 站查询串
 import os
 import queue
 import shutil
+import subprocess
 import sys
+
+# D 站图片走 requests：Session 会把连接留着复用，一屏几十张图快几十倍。
+# 打包时靠这行让 PyInstaller 把 requests 及其依赖一起收进来（server.py 是运行时动态载入的，扫不到）。
+try:
+    import requests            # noqa: F401
+    import urllib3             # noqa: F401
+except Exception:
+    pass
 import threading
 import urllib.request
 import webbrowser
@@ -31,22 +41,23 @@ from tkinter import filedialog
 # 冻结成 exe 后 argv[0] 才是真身，源码跑的时候用 __file__
 APP_DIR = os.path.dirname(os.path.abspath(sys.argv[0] if getattr(sys, 'frozen', False) else __file__))
 
-# ------------------------------------------------ 配色（浅蓝）
-BG      = '#eef5fc'
-CARD    = '#ffffff'
-LINE    = '#cfe0f2'
-LINE_HI = '#a8c8e6'
-INK     = '#12314e'
-INK_DIM = '#5f7f9c'
-ACC     = '#2f7ec4'
-ACC_HI  = '#1f66a8'
-OK      = '#2f9e70'
-WARN    = '#c9803a'
-BAD     = '#c9522f'
-LOG_BG  = '#f7fbff'
+# ------------------------------------------------ 配色
+BG = '#0d1222'
+CARD = '#182038'
+LINE = '#323d59'
+INK = '#f3f6ff'
+INK_DIM = '#b1bed7'
+ACC = '#84e6d2'
+ACC_HI = '#acf7e6'
+OK = ACC
+BAD = '#ff9dae'
+LOG_BG = '#10172b'
 
 DEFAULT_PORT = 8899
-UI_DEFAULTS = {'bg_opacity': 16, 'bg_image': 'assets/bg.jpg'}
+UI_DEFAULTS = {'bg_opacity': 16, 'bg_image': 'assets/bg.jpg', 'dan_download': True}
+# 可在 providers.json 中配置 comfy_dir
+COMFY_DEFAULT = os.path.join(APP_DIR, 'ComfyUI')
+COMFY_PORT = 8188
 
 
 class Launcher(tk.Tk):
@@ -54,8 +65,8 @@ class Launcher(tk.Tk):
         super().__init__()
         self.title('Anima 反推台 · 启动器')
         self.configure(bg=BG)
-        self.geometry('780x560')
-        self.minsize(700, 500)
+        self.geometry('950x690')
+        self.minsize(700, 640)
 
         self.srv = None
         self.thread = None
@@ -69,7 +80,7 @@ class Launcher(tk.Tk):
         self._build()
         self.protocol('WM_DELETE_WINDOW', self._on_close)
         self._pump()                          # 主线程定时取消息，起泵
-        self.log('启动器就绪。点「开始」起服务，日志会打在这里。\n')
+        self.log('启动器已就绪。点击「启动服务」打开工作台。\n')
 
     # ------------------------------------------------------------ 图标
     def _set_icon(self):
@@ -96,12 +107,17 @@ class Launcher(tk.Tk):
             self.cfg = {}
         self.ui = dict(UI_DEFAULTS, **(self.cfg.get('ui') or {}))
         self.port = int(self.cfg.get('port') or DEFAULT_PORT)
+        self.COMFY_DIR = str(self.cfg.get('comfy_dir') or COMFY_DEFAULT)
+        self.DAN_DOWN = bool(self.ui.get('dan_download', True))   # 图库图片要不要本地兜底下载
+        self.comfy_proc = None                  # 启动器拉起来的 ComfyUI 进程
         self.BG_IMAGE = str(self.ui.get('bg_image') or '')
         self.BG_OPACITY = max(0, min(60, int(self.ui.get('bg_opacity') or 0)))
 
     def _save_cfg(self, note=''):
-        self.cfg['ui'] = {'bg_opacity': int(self.BG_OPACITY), 'bg_image': self.BG_IMAGE}
+        self.cfg['ui'] = {'bg_opacity': int(self.BG_OPACITY), 'bg_image': self.BG_IMAGE,
+                          'dan_download': bool(self.DAN_DOWN)}
         self.cfg['port'] = int(self.port)
+        self.cfg['comfy_dir'] = self.COMFY_DIR
         try:
             with open(self.cfg_path(), 'w', encoding='utf-8') as f:
                 json.dump(self.cfg, f, ensure_ascii=False, indent=2)
@@ -117,7 +133,8 @@ class Launcher(tk.Tk):
         if not self.srv:
             return
         try:
-            body = json.dumps({'bg_opacity': int(self.BG_OPACITY), 'bg_image': self.BG_IMAGE or ''}).encode()
+            body = json.dumps({'bg_opacity': int(self.BG_OPACITY), 'bg_image': self.BG_IMAGE or '',
+                               'dan_download': bool(self.DAN_DOWN)}).encode()
             req = urllib.request.Request('http://127.0.0.1:%d/api/ui' % self.port, data=body,
                                          headers={'Content-Type': 'application/json'})
             urllib.request.urlopen(req, timeout=1.5).read()
@@ -125,120 +142,106 @@ class Launcher(tk.Tk):
             pass
 
     # ------------------------------------------------------------ 界面
-    def _btn(self, parent, text, cmd, primary=False, width=10):
-        b = tk.Button(parent, text=text, command=cmd, width=width,
-                      font=('Microsoft YaHei UI', 10, 'bold' if primary else 'normal'),
-                      bg=ACC if primary else CARD, fg='#ffffff' if primary else INK,
-                      activebackground=ACC_HI if primary else '#e7f0fa',
-                      activeforeground='#ffffff' if primary else INK,
-                      relief='flat', bd=0, highlightthickness=1,
-                      highlightbackground=ACC if primary else LINE,
-                      highlightcolor=ACC, cursor='hand2', padx=10, pady=6)
-        b.bind('<Enter>', lambda e: b.configure(bg=ACC_HI if primary else '#eaf3fb'))
-        b.bind('<Leave>', lambda e: b.configure(bg=ACC if primary else CARD))
-        return b
-
-    def _card(self, parent):
-        f = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=LINE)
-        return f
-
     def _build(self):
-        # ---- 顶栏 ----
-        head = tk.Frame(self, bg=BG)
-        head.pack(fill='x', padx=18, pady=(16, 10))
-        tk.Label(head, text='ANIMA', bg=BG, fg=INK,
-                 font=('Saira', 20, 'bold')).pack(side='left')
-        tk.Label(head, text='/ 反推台 · 启动器', bg=BG, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 10)).pack(side='left', padx=(6, 0), pady=(6, 0))
-        self.pill = tk.Label(head, text=' 未启动 ', bg='#e3edf7', fg=INK_DIM,
-                             font=('Microsoft YaHei UI', 9), padx=8, pady=3)
-        self.pill.pack(side='right')
-
-        # ---- 操作条 ----
-        bar = tk.Frame(self, bg=BG)
-        bar.pack(fill='x', padx=18)
-        self.bStart = self._btn(bar, '开始', self.start, primary=True, width=8)
-        self.bStart.pack(side='left')
-        self.bStop = self._btn(bar, '停止', self.stop, width=8)
-        self.bStop.pack(side='left', padx=8)
-        self.bOpen = self._btn(bar, '打开工作台', lambda: self.open_page(), width=12)
-        self.bOpen.pack(side='left')
-        tk.Label(bar, text='端口', bg=BG, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 9)).pack(side='left', padx=(16, 4))
-        self.ePort = tk.Entry(bar, width=7, justify='center', font=('Consolas', 10),
-                              bg=CARD, fg=INK, relief='flat', highlightthickness=1,
-                              highlightbackground=LINE, highlightcolor=ACC)
-        self.ePort.insert(0, str(self.port))
-        self.ePort.pack(side='left', ipady=4)
-
-        # ---- 主体：左边外观设置，右边日志 ----
-        body = tk.Frame(self, bg=BG)
-        body.pack(fill='both', expand=True, padx=18, pady=12)
-
-        left = self._card(body)
-        left.configure(width=258)
-        left.pack(side='left', fill='y')
-        left.pack_propagate(False)
-        self._build_ui_panel(left)
-
-        right = self._card(body)
-        right.pack(side='left', fill='both', expand=True, padx=(12, 0))
-        self._build_log_panel(right)
-
-    def _build_ui_panel(self, box):
-        tk.Label(box, text='网页外观', bg=CARD, fg=INK,
-                 font=('Microsoft YaHei UI', 11, 'bold')).pack(anchor='w', padx=14, pady=(14, 2))
-        tk.Label(box, text='改完存进 providers.json，刷新页面就生效', bg=CARD, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 8), wraplength=214, justify='left').pack(anchor='w', padx=14)
-
-        tk.Frame(box, bg=LINE, height=1).pack(fill='x', padx=14, pady=12)
-
-        tk.Label(box, text='背景图', bg=CARD, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 9)).pack(anchor='w', padx=14)
-        self.lblBg = tk.Label(box, text=self._bg_name(), bg=CARD, fg=INK, wraplength=214,
-                              justify='left', font=('Consolas', 9))
-        self.lblBg.pack(anchor='w', padx=14, pady=(3, 8))
-        row = tk.Frame(box, bg=CARD)
-        row.pack(anchor='w', padx=14)
-        self._btn(row, '选图片', self.pick_bg, width=8).pack(side='left')
-        self._btn(row, '恢复默认', self.reset_bg, width=9).pack(side='left', padx=6)
-
-        tk.Frame(box, bg=LINE, height=1).pack(fill='x', padx=14, pady=14)
-
-        tk.Label(box, text='不透明度', bg=CARD, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 9)).pack(anchor='w', padx=14)
-        self.lblOp = tk.Label(box, text='%d%%' % self.BG_OPACITY, bg=CARD, fg=ACC,
-                              font=('Saira', 15, 'bold'))
-        self.lblOp.pack(anchor='w', padx=14)
-        self.sOp = tk.Scale(box, from_=0, to=60, orient='horizontal', showvalue=0,
-                            bg=CARD, fg=INK, troughcolor='#e2eefa', activebackground=ACC,
-                            highlightthickness=0, bd=0, sliderrelief='flat',
-                            length=214, command=self._on_slider)
+        self.icons = {}
+        for key in ('brand','play','square','panel-top','workflow','image','rotate-ccw','save','trash-2','external-link','palette','terminal'):
+            file = os.path.join(APP_DIR, 'assets', 'studio', key + '.png')
+            if os.path.isfile(file):
+                self.icons[key] = tk.PhotoImage(file=file)
+        def row(parent, color=CARD, pad=18, gap=0):
+            f = tk.Frame(parent,bg=color)
+            f.pack(fill='x',padx=pad,pady=gap)
+            return f
+        def label(parent,text,size=13,color=INK,icon=None,bold=False,side='left',**kw):
+            w = tk.Label(parent,text=('  ' if icon else '')+text,fg=color,bg=parent['bg'],
+                         image=self.icons.get(icon),compound='left',font=('Microsoft YaHei UI',-size,'bold' if bold else 'normal'),
+                         padx=0,pady=0,bd=0,**kw)
+            w.pack(side=side)
+            return w
+        def button(parent,key,text,command,primary=False,side='left'):
+            base,hover,fg=(ACC,ACC_HI,BG) if primary else ('#27314b','#39486a',INK)
+            b=tk.Button(parent,text='  '+text,image=self.icons.get(key),compound='left',command=command,
+                        font=('Microsoft YaHei UI',-13,'bold'),fg=fg,bg=base,activeforeground=fg,
+                        activebackground=hover,relief='flat',bd=0,highlightthickness=0,padx=13,pady=9,cursor='hand2')
+            b.bind('<Enter>',lambda e:b.configure(bg=hover))
+            b.bind('<Leave>',lambda e:b.configure(bg=base))
+            b.pack(side=side,padx=(0,8) if side=='left' else 0)
+            return b
+        def line(parent):
+            tk.Frame(parent,bg=LINE,height=1).pack(fill='x',padx=18,pady=13)
+        head=row(self,BG,22,(20,17))
+        label(head,'',icon='brand')
+        title=tk.Frame(head,bg=BG)
+        title.pack(side='left',padx=8)
+        label(row(title,BG,0),'ANIMA   /   反推台',21,INK,bold=True)
+        label(row(title,BG,0,(3,0)),'LOCAL STUDIO     ·     V7.2',11,ACC)
+        self.pill=label(head,'  ●   未启动  ',13,INK_DIM,side='right')
+        self.pill.configure(bg='#222c46',pady=7,padx=6)
+        bar=row(self,CARD,22)
+        actions=row(bar,CARD,14,12)
+        self.bStart=button(actions,'play','启动服务',self.start,True)
+        self.bStop=button(actions,'square','停止',self.stop)
+        self.bOpen=button(actions,'panel-top','打开工作台',self.open_page)
+        self.bComfy=button(actions,'workflow','启动 ComfyUI',self.start_comfy)
+        self.ePort=tk.Entry(actions,width=7,justify='center',font=('Consolas',-15),bg=LOG_BG,fg=INK,
+                            insertbackground=ACC,relief='flat',highlightthickness=1,highlightbackground=LINE,highlightcolor=ACC)
+        self.ePort.insert(0,str(self.port))
+        self.ePort.pack(side='right',ipady=7)
+        label(actions,'服务端口   ',12,INK_DIM,side='right')
+        body=tk.Frame(self,bg=BG)
+        body.pack(fill='both',expand=True,padx=22,pady=(14,20))
+        left=tk.Frame(body,bg=CARD,width=298)
+        left.pack(side='left',fill='y')
+        label(row(left,gap=(17,12)),'工作台外观',16,INK,'palette',True)
+        self.lblBg=label(row(left,gap=(0,10)),self._bg_name(),12,INK_DIM,wraplength=258,justify='left')
+        pick=row(left)
+        button(pick,'image','选图片',self.pick_bg)
+        button(pick,'rotate-ccw','恢复默认',self.reset_bg)
+        slider=row(left,gap=(15,2))
+        label(slider,'背景不透明度',13)
+        self.lblOp=label(slider,'%d%%'%self.BG_OPACITY,14,ACC,bold=True,side='right')
+        self.sOp=tk.Scale(left,from_=0,to=60,orient='horizontal',showvalue=0,bg=ACC,
+                          troughcolor='#323e5c',activebackground=ACC_HI,highlightthickness=0,
+                          bd=0,sliderrelief='flat',sliderlength=16,width=11,command=self._on_slider)
         self.sOp.set(self.BG_OPACITY)
-        self.sOp.pack(anchor='w', padx=12, pady=(2, 0))
-        tk.Label(box, text='0 = 纯底色，60 = 图很显', bg=CARD, fg=INK_DIM,
-                 font=('Microsoft YaHei UI', 8)).pack(anchor='w', padx=14)
-
-        tk.Frame(box, bg=LINE, height=1).pack(fill='x', padx=14, pady=14)
-        self._btn(box, '保存设置', self.save_ui, primary=True, width=14).pack(anchor='w', padx=14)
-
-    def _build_log_panel(self, box):
-        head = tk.Frame(box, bg=CARD)
-        head.pack(fill='x', padx=14, pady=(12, 6))
-        tk.Label(head, text='运行日志', bg=CARD, fg=INK,
-                 font=('Microsoft YaHei UI', 11, 'bold')).pack(side='left')
-        self._btn(head, '清空', self.clear_log, width=6).pack(side='right')
-
-        wrap = tk.Frame(box, bg=LINE, highlightthickness=0)
-        wrap.pack(fill='both', expand=True, padx=14, pady=(0, 14))
-        self.txt = tk.Text(wrap, bg=LOG_BG, fg=INK, insertbackground=ACC, wrap='word',
-                           relief='flat', bd=0, padx=10, pady=8,
-                           font=('Consolas', 9), state='disabled')
-        sb = tk.Scrollbar(wrap, command=self.txt.yview, width=10, relief='flat',
-                          bg=CARD, troughcolor=LOG_BG, activebackground=LINE_HI)
-        self.txt.configure(yscrollcommand=sb.set)
-        sb.pack(side='right', fill='y')
-        self.txt.pack(side='left', fill='both', expand=True)
+        self.sOp.pack(fill='x',padx=18,pady=7)
+        line(left)
+        label(row(left),'ComfyUI',16,INK,'workflow',True)
+        self.lblComfy=label(row(left,gap=(7,10)),self.COMFY_DIR,12,INK_DIM,wraplength=257,justify='left')
+        button(row(left),'external-link','打开 ComfyUI',self.open_comfy)
+        line(left)
+        self.vDan=tk.BooleanVar(value=self.DAN_DOWN)
+        tk.Checkbutton(left,text='  图库直连失败时由本地服务下载',variable=self.vDan,command=self.toggle_dan,
+                       bg=CARD,fg=INK,activebackground=CARD,activeforeground=ACC,selectcolor=BG,
+                       font=('Microsoft YaHei UI',-13),highlightthickness=0,bd=0,cursor='hand2').pack(anchor='w',padx=14)
+        button(row(left,gap=(18,12)),'save','保存设置',self.save_ui,True)
+        right=tk.Frame(body,bg=CARD)
+        right.pack(side='left',fill='both',expand=True,padx=(14,0))
+        logs=row(right,gap=(12,12))
+        label(logs,'运行日志',16,INK,'terminal',True)
+        button(logs,'trash-2','清空',self.clear_log,side='right')
+        logbody=tk.Frame(right,bg=LOG_BG)
+        logbody.pack(fill='both',expand=True,padx=15,pady=(0,15))
+        self.txt=tk.Text(logbody,highlightthickness=0,bg=LOG_BG,fg='#c6d6ec',insertbackground=ACC,wrap='word',width=1,height=1,
+                         relief='flat',bd=0,padx=15,pady=13,spacing3=5,font=('Consolas',-13),state='disabled')
+        scroll=tk.Scrollbar(logbody,command=self.txt.yview,width=9,bd=0,highlightthickness=0,bg=LINE,troughcolor=LOG_BG)
+        def update_scroll(first,last):
+            if float(first)>0 or float(last)<1:
+                if not scroll.winfo_manager():
+                    scroll.pack(side='right',fill='y',before=self.txt)
+            else:
+                scroll.pack_forget()
+            scroll.set(first,last)
+        self.txt.configure(yscrollcommand=update_scroll)
+        self.txt.pack(side='left',fill='both',expand=True)
+        self.txt.tag_configure('ok',foreground=ACC)
+        self.txt.tag_configure('error',foreground=BAD)
+        self.txt.tag_configure('time',foreground='#91a0c2')
+        self.update_idletasks()
+        required=left.winfo_reqheight()
+        left.configure(width=max(298,left.winfo_reqwidth()))
+        left.pack_propagate(False)
+        self.minsize(max(800,bar.winfo_reqwidth()+44),max(630,required+194))
 
     # ------------------------------------------------------------ 日志
     # Tk 控件只有主线程能碰。子线程（服务在那边跑）要写日志、改状态灯，
@@ -261,7 +264,9 @@ class Launcher(tk.Tk):
 
     def _log_now(self, s):
         self.txt.configure(state='normal')
-        self.txt.insert('end', s)
+        if self.txt.index('end-1c').endswith('.0') and s.strip():
+            self.txt.insert('end', time.strftime('%H:%M:%S  '), 'time')
+        self.txt.insert('end', s, 'error' if '[X]' in s else 'ok' if '已就绪' in s or '服务已起来' in s else 'normal')
         self.txt.see('end')
         self.txt.configure(state='disabled')
 
@@ -274,7 +279,7 @@ class Launcher(tk.Tk):
         self.q.put(('pill', text, fg, bg))
 
     def _pill_now(self, text, fg, bg):
-        self.pill.configure(text=' %s ' % text, fg=fg, bg=bg)
+        self.pill.configure(text='  ●   %s  ' % text, fg=fg, bg=('#173b3d' if fg==OK else '#482539' if fg==BAD else '#222c46'))
 
     # ------------------------------------------------------------ 服务
     def load_server(self):
@@ -305,9 +310,12 @@ class Launcher(tk.Tk):
             self.log('· 服务已经在跑了。\n')
             return
         try:
-            self.port = int(self.ePort.get().strip() or DEFAULT_PORT)
+            port = int(self.ePort.get().strip() or DEFAULT_PORT)
+            if not 1 <= port <= 65535:
+                raise ValueError
+            self.port = port
         except Exception:
-            self.log('[X] 端口得是数字。\n')
+            self.log('[X] 端口请输入 1 到 65535 之间的整数。\n')
             return
         self._save_cfg()
 
@@ -316,7 +324,7 @@ class Launcher(tk.Tk):
             return
         if m.port_in_use(self.port):
             self.log('[X] 端口 %d 已经被占了 —— 多半是上一个服务窗口还开着，\n'
-                     '    把它关掉，或换个端口再点开始。\n' % self.port)
+                     '    把它关掉，或换个端口再点启动服务。\n' % self.port)
             self.set_pill('端口占用', BAD, '#fbe7e2')
             return
 
@@ -363,7 +371,7 @@ class Launcher(tk.Tk):
 
     def open_page(self):
         if not self.srv:
-            self.log('· 服务没起呢，先点「开始」。\n')
+            self.log('· 服务没起呢，先点「启动服务」。\n')
             return
         webbrowser.open('http://127.0.0.1:%d' % self.port)
 
@@ -414,6 +422,76 @@ class Launcher(tk.Tk):
             self._push_ui()
             self.log('· 已保存：背景图 %s · 不透明度 %d%%\n' % (self._bg_name(), self.BG_OPACITY))
 
+    # ------------------------------------------------------------ ComfyUI
+    def _port_open(self, port):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.5)
+        try:
+            return s.connect_ex(('127.0.0.1', int(port))) == 0
+        finally:
+            s.close()
+
+    def comfy_dir(self):
+        return self.COMFY_DIR or COMFY_DEFAULT
+
+    def start_comfy(self):
+        """点一下起 ComfyUI：包里自带 python 就直接跑 main.py，没有才退回绘世启动器。"""
+        d = self.comfy_dir()
+        if not os.path.isdir(d):
+            self.log('[X] 找不到 ComfyUI 目录：%s\n    点「换目录」选一个。\n' % d)
+            return
+        if self._port_open(COMFY_PORT):
+            self.log('· ComfyUI 已经在 %d 端口上跑着了，直接开界面。\n' % COMFY_PORT)
+            self.open_comfy()
+            return
+
+        py = os.path.join(d, 'python', 'python.exe')
+        main = os.path.join(d, 'ComfyUI', 'main.py')
+        if os.path.isfile(py) and os.path.isfile(main):
+            cmd, cwd = [py, '-s', main, '--port', str(COMFY_PORT)], os.path.join(d, 'ComfyUI')
+        else:
+            exe = os.path.join(d, '绘世启动器.exe')
+            if not os.path.isfile(exe):
+                self.log('[X] 这目录里既没有 python\\python.exe，也没有绘世启动器.exe。\n')
+                return
+            cmd, cwd = [exe], d
+
+        try:
+            self.comfy_proc = subprocess.Popen(
+                cmd, cwd=cwd, creationflags=getattr(subprocess, 'CREATE_NEW_CONSOLE', 0))
+        except Exception as exc:
+            self.log('[X] 起 ComfyUI 失败：%s\n' % exc)
+            return
+        self.log('· 正在起 ComfyUI：%s\n  端口 %d，头一次加载模型要等一会儿，进度在它自己的黑窗口里。\n'
+                 % (os.path.basename(cmd[0]), COMFY_PORT))
+        threading.Thread(target=self._comfy_watch, daemon=True).start()
+
+    def _comfy_watch(self):
+        """端口开了再开界面 —— 免得浏览器一开就是「拒绝连接」"""
+        import time
+        for _ in range(150):                     # 最多等 2 分半
+            if self._port_open(COMFY_PORT):
+                self.log('· ComfyUI 起来了：http://127.0.0.1:%d\n' % COMFY_PORT)
+                self.open_comfy()
+                return
+            time.sleep(1)
+        self.log('· 等了两分半还没见端口动静 —— 去它那个黑窗口看红字。\n')
+
+    def open_comfy(self):
+        if not self._port_open(COMFY_PORT):
+            self.log('· %d 端口没动静，ComfyUI 可能还没起来。\n' % COMFY_PORT)
+        try:
+            webbrowser.open('http://127.0.0.1:%d' % COMFY_PORT)
+        except Exception as exc:
+            self.log('[X] 打不开浏览器：%s\n' % exc)
+
+    def toggle_dan(self):
+        self.DAN_DOWN = bool(self.vDan.get())
+        self._save_cfg()
+        self._push_ui()
+        self.log('· 图库图片下载：%s\n'
+                 % ('开（直连不成时本地服务兜底）' if self.DAN_DOWN else '关（图片只让浏览器直连）'))
+
     # ------------------------------------------------------------ 收尾
     def _on_close(self):
         if self.srv:
@@ -451,6 +529,7 @@ def _selftest():
     out = []
     app = Launcher()
     app.withdraw()
+    keep_port = app.port                  # 自检只是试试能不能起，别把用户的端口改掉
     app.ePort.delete(0, 'end')
     app.ePort.insert(0, '8917')
     app.start()
@@ -470,6 +549,12 @@ def _selftest():
     for _ in range(15):
         app.update()
         time.sleep(0.1)
+    app.cfg['port'] = keep_port           # 原样写回去
+    app.port = keep_port
+    try:
+        app._save_cfg()
+    except Exception:
+        pass
     app.destroy()
     try:
         with open(os.path.join(APP_DIR, '_selftest.txt'), 'w', encoding='utf-8') as f:

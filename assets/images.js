@@ -5,14 +5,9 @@
 (function (AB) {
   'use strict';
 
-  var MAX_BYTES = 3 * 1024 * 1024;   // 超过就压
-  var MAX_EDGE  = 2048;              // 压缩时长边上限
-
+  var MAX_BYTES = 3 * 1024 * 1024;
+  var MAX_EDGE = 4096;
   function mb(b) { return (b / 1048576).toFixed(b < 1048576 ? 2 : 1) + 'MB'; }
-  function dataBytes(d) {
-    var i = d.indexOf(',') + 1;
-    return Math.floor(Math.max(0, d.length - i) * 3 / 4);
-  }
 
   function fileToDataURL(file) {
     return new Promise(function (res, rej) {
@@ -33,43 +28,52 @@
     });
   }
 
-  function pickType() {
-    try {
-      var c = document.createElement('canvas');
-      c.width = c.height = 1;
-      return c.toDataURL('image/webp').indexOf('image/webp') === 5 ? 'image/webp' : 'image/jpeg';
-    } catch (e) { return 'image/jpeg'; }
+  function encode(canvas, type, quality) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob);
+        else reject(new Error('图片编码失败'));
+      }, type, quality);
+    });
   }
 
-  /* 超限图片：等比缩放 + 降质，迭代到上限以内 */
-  async function compress(file) {
-    var img = await loadImage(file);
-    var w = img.naturalWidth, h = img.naturalHeight;
-    if (Math.max(w, h) > MAX_EDGE) {
-      var k = MAX_EDGE / Math.max(w, h);
-      w = Math.round(w * k); h = Math.round(h * k);
-    }
+  /* Preserve aspect ratio; use actual encoded bytes, not base64 length. */
+  async function compress(img, file) {
+    var ow = img.naturalWidth, oh = img.naturalHeight;
+    var edge = Math.min(MAX_EDGE, Math.max(ow, oh));
     var c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    var ctx = c.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-
-    var type = pickType();
-    var q = 0.85, url = c.toDataURL(type, q), round = 0;
-    while (dataBytes(url) > MAX_BYTES && round < 7) {
-      round++;
-      if (q > 0.5) {
-        q = Math.max(0.5, q - 0.12);
-      } else {
-        w = Math.max(512, Math.round(w * 0.8));
-        h = Math.max(512, Math.round(h * 0.8));
+    try {
+      for (var round = 0; round < 32; round++) {
+        var scale = edge / Math.max(ow, oh);
+        var w = Math.max(1, Math.round(ow * scale));
+        var h = Math.max(1, Math.round(oh * scale));
         c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        if (!ctx) throw new Error('无法创建图片画布');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
-        q = 0.72;
+        // WebP preserves alpha; PNG fallback also preserves transparency.
+        var type = 'image/webp';
+        var best = await encode(c, type, 0.94);
+        if (best.size <= MAX_BYTES) return {dataUrl: await fileToDataURL(best), before: file.size, after: best.size, w: w, h: h};
+        var low = await encode(c, type, 0.80);
+        if (low.size <= MAX_BYTES) {
+          best = low;
+          var lo = 0.80, hi = 0.94;
+          for (var i = 0; i < 5; i++) {
+            var q = (lo + hi) / 2;
+            var candidate = await encode(c, type, q);
+            if (candidate.size <= MAX_BYTES) { best = candidate; lo = q; }
+            else hi = q;
+          }
+          return {dataUrl: await fileToDataURL(best), before: file.size, after: best.size, w: w, h: h};
+        }
+        if (edge === 1) break;
+        edge = Math.max(1, Math.floor(edge * Math.max(0.5, Math.min(0.85, Math.sqrt(MAX_BYTES / low.size) * 0.95))));
       }
-      url = c.toDataURL(type, q);
-    }
-    return { dataUrl: url, before: file.size, after: dataBytes(url), w: w, h: h };
+      throw new Error('无法将图片压缩至 3MB 以内');
+    } finally { c.width = c.height = 1; }
   }
 
   /* ---------------- 收图 ---------------- */
@@ -77,11 +81,14 @@
     if (!file || !/^image\//.test(file.type || '')) return;
     var dataUrl, info = '';
     try {
-      if (file.size > MAX_BYTES) {
+      /* 先解码看尺寸：文件不大但边长达 6000px 的图，模型照样吃不下 */
+      var img = await loadImage(file);
+      var big = Math.max(img.naturalWidth, img.naturalHeight) > MAX_EDGE;
+      if (file.size > MAX_BYTES || big) {
         AB.toast('压缩中… ' + mb(file.size));
-        var r = await compress(file);
+        var r = await compress(img, file);
         dataUrl = r.dataUrl;
-        info = mb(r.before) + ' → ' + mb(r.after) + '（' + r.w + '×' + r.h + '）';
+        info = mb(r.before) + ' → ' + mb(r.after) + '（' + img.naturalWidth + '×' + img.naturalHeight + ' → ' + r.w + '×' + r.h + '）';
       } else {
         dataUrl = await fileToDataURL(file);
       }

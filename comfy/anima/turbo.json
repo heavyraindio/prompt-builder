@@ -1,0 +1,276 @@
+{
+  "1": {
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ],
+      "vae": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE解码"
+    }
+  },
+  "2": {
+    "inputs": {
+      "text": [
+        "7",
+        0
+      ],
+      "clip": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP文本编码"
+    }
+  },
+  "3": {
+    "inputs": {
+      "width": 1360,
+      "height": 960,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "1280x960"
+    }
+  },
+  "4": {
+    "inputs": {
+      "clip_name": "qwen_3_06b_base.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "加载CLIP"
+    }
+  },
+  "5": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE"
+    }
+  },
+  "6": {
+    "inputs": {
+      "lora_str": "[{\"name\":\"画风\\\\dino-AnimaB_V10-V1-FFTD\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\dino-AnimaB_V10-V1-FFTD.safetensors\",\"lora\":\"画风\\\\dino-AnimaB_V10-V1-FFTD.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\gptxZHFyTG1808lora\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\gptxZHFyTG1808lora.safetensors\",\"lora\":\"画风\\\\gptxZHFyTG1808lora.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\kieed_v2_epoch35\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\kieed_v2_epoch35.safetensors\",\"lora\":\"画风\\\\kieed_v2_epoch35.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\rolua (1)\",\"weight\":0.2,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\rolua (1).safetensors\",\"lora\":\"画风\\\\rolua (1).safetensors\",\"trigger_weight\":1,\"loraWorks\":\"@rolua\"},{\"name\":\"画风\\\\rei_Anima1_lora_V52\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\rei_Anima1_lora_V52.safetensors\",\"lora\":\"画风\\\\rei_Anima1_lora_V52.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"solo\"},{\"name\":\"画风\\\\surtr945style_v1.7_epoch40\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\surtr945style_v1.7_epoch40.safetensors\",\"lora\":\"画风\\\\surtr945style_v1.7_epoch40.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\snowy-bitch_v2\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\snowy-bitch_v2.safetensors\",\"lora\":\"画风\\\\snowy-bitch_v2.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"美学提升\\\\mixed_styles_anima-base1_v6\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"美学提升\\\\mixed_styles_anima-base1_v6.safetensors\",\"lora\":\"美学提升\\\\mixed_styles_anima-base1_v6.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"美学提升\\\\anima-base-1-masterpiece-v51\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"美学提升\\\\anima-base-1-masterpiece-v51.safetensors\",\"lora\":\"美学提升\\\\anima-base-1-masterpiece-v51.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"}]",
+      "temp_lora_str": "[{\"name\":\"画风\\\\dino-AnimaB_V10-V1-FFTD\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\dino-AnimaB_V10-V1-FFTD.safetensors\",\"lora\":\"画风\\\\dino-AnimaB_V10-V1-FFTD.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\gptxZHFyTG1808lora\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\gptxZHFyTG1808lora.safetensors\",\"lora\":\"画风\\\\gptxZHFyTG1808lora.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\kieed_v2_epoch35\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\kieed_v2_epoch35.safetensors\",\"lora\":\"画风\\\\kieed_v2_epoch35.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\rolua (1)\",\"weight\":0.2,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\rolua (1).safetensors\",\"lora\":\"画风\\\\rolua (1).safetensors\",\"trigger_weight\":1,\"loraWorks\":\"@rolua\"},{\"name\":\"画风\\\\rei_Anima1_lora_V52\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\rei_Anima1_lora_V52.safetensors\",\"lora\":\"画风\\\\rei_Anima1_lora_V52.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"solo\"},{\"name\":\"画风\\\\surtr945style_v1.7_epoch40\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\surtr945style_v1.7_epoch40.safetensors\",\"lora\":\"画风\\\\surtr945style_v1.7_epoch40.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"画风\\\\snowy-bitch_v2\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"画风\\\\snowy-bitch_v2.safetensors\",\"lora\":\"画风\\\\snowy-bitch_v2.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"美学提升\\\\mixed_styles_anima-base1_v6\",\"weight\":0.4,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"美学提升\\\\mixed_styles_anima-base1_v6.safetensors\",\"lora\":\"美学提升\\\\mixed_styles_anima-base1_v6.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"},{\"name\":\"美学提升\\\\anima-base-1-masterpiece-v51\",\"weight\":0.6,\"text_encoder_weight\":1,\"hidden\":false,\"display_name\":\"美学提升\\\\anima-base-1-masterpiece-v51.safetensors\",\"lora\":\"美学提升\\\\anima-base-1-masterpiece-v51.safetensors\",\"trigger_weight\":1,\"loraWorks\":\"\"}]",
+      "打开Lora堆": "",
+      "clip": [
+        "4",
+        0
+      ],
+      "model": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "WeiLinPromptUIOnlyLoraStack",
+    "_meta": {
+      "title": "自己的1"
+    }
+  },
+  "7": {
+    "inputs": {
+      "delimiter": " ",
+      "string2": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "JoinStrings",
+    "_meta": {
+      "title": "Join Strings"
+    }
+  },
+  "9": {
+    "inputs": {
+      "unet_name": "raehoshiAnima_v10.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNet加载器"
+    }
+  },
+  "10": {
+    "inputs": {
+      "seed": 1104893953836070,
+      "steps": 12,
+      "cfg": 1,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "6",
+        1
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "11",
+        0
+      ],
+      "latent_image": [
+        "14",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "K采样器"
+    }
+  },
+  "11": {
+    "inputs": {
+      "text": "Worst quality, low quality, level 1, level 2, level 3, artist name, blur, JPEG artifact, low resolution, reviewer, poor hand, multi finger, mutated hand, poorly drawn hand, missing finger, six finger, fused finger, deformed foot, anatomical anomaly, red wall disease, puppet, doll, nude, exposed, text, label, title, font, water droplet, sweat, text, nude, exposed, nsfw",
+      "clip": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "反向提示词"
+    }
+  },
+  "12": {
+    "inputs": {
+      "samples": [
+        "10",
+        0
+      ],
+      "vae": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE解码"
+    }
+  },
+  "13": {
+    "inputs": {
+      "upscale_method": "nearest-exact",
+      "scale_by": 1.3,
+      "samples": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "LatentUpscaleBy",
+    "_meta": {
+      "title": "缩放Latent（比例）"
+    }
+  },
+  "14": {
+    "inputs": {
+      "width": 792,
+      "height": 1184,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "960x1280"
+    }
+  },
+  "15": {
+    "inputs": {
+      "seed": 80814944822651,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "simple",
+      "denoise": 0.35,
+      "model": [
+        "6",
+        1
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "11",
+        0
+      ],
+      "latent_image": [
+        "13",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "K采样器"
+    }
+  },
+  "16": {
+    "inputs": {
+      "positive": " @sk02v6, \n1girl, bar_censor, blazer, blush, censored, closed_mouth, clothes_lift, collared_shirt, female_pubic_hair, greyscale, high_heels, jacket, korean_text, lifting_own_clothes, long_hair, long_sleeves, looking_at_viewer, monochrome, necktie, no_panties, ponytail, pubic_hair, pussy, school_uniform, shirt, shirt_lift, simple_background, smile, solo, spread_legs, squatting, thighhighs, virtual_youtuber, ine_(waktaverse),black hair, long hair, ponytail, hair between eyes, blunt bangs, sidelocks, grey eyes, thick eyelashes, half-closed eyes, slender, pale skin, large breasts, collarbone, midriff, navel",
+      "auto_random": false,
+      "temp_str": "[{\"id\":\"token_1_1790172615089\",\"text\":\"lucky_lilac_(umamusume)\",\"translate\":\"lucky_lilac_(umamusume)\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_2_1790172615089\",\"text\":\"1girl\",\"translate\":\"1女孩\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_3_1790172615089\",\"text\":\"animal_ears\",\"translate\":\"兽耳\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_4_1790172615089\",\"text\":\"beach\",\"translate\":\"海边\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(31, 144, 255, .4)\",\"isLoraTag\":false},{\"id\":\"token_5_1790172615089\",\"text\":\"bikini\",\"translate\":\"比基尼\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_6_1790172615089\",\"text\":\"black_boots\",\"translate\":\"black_boots\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_7_1790172615089\",\"text\":\"blue_sky\",\"translate\":\"蓝天\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_8_1790172615089\",\"text\":\"blunt_bangs\",\"translate\":\"齐刘海\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_9_1790172615089\",\"text\":\"boots\",\"translate\":\"靴子\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_10_1790172615089\",\"text\":\"breasts\",\"translate\":\"胸部\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_11_1790172615089\",\"text\":\"closed_mouth\",\"translate\":\"闭着的嘴\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_12_1790172615089\",\"text\":\"cloud\",\"translate\":\"云\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_13_1790172615089\",\"text\":\"day\",\"translate\":\"白天\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(31, 144, 255, .4)\",\"isLoraTag\":false},{\"id\":\"token_14_1790172615089\",\"text\":\"detached_sleeves\",\"translate\":\"分离式袖子\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_15_1790172615089\",\"text\":\"ear_covers\",\"translate\":\"耳罩\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_16_1790172615089\",\"text\":\"holding\",\"translate\":\"拿着某物\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(241, 229, 140, .4)\",\"isLoraTag\":false},{\"id\":\"token_17_1790172615089\",\"text\":\"holding_umbrella\",\"translate\":\"撑伞\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(241, 229, 140, .4)\",\"isLoraTag\":false},{\"id\":\"token_18_1790172615089\",\"text\":\"holding_water_gun\",\"translate\":\"拿着水枪\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_19_1790172615089\",\"text\":\"horizon\",\"translate\":\"地平线\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_20_1790172615089\",\"text\":\"horse_ears\",\"translate\":\"马耳\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_21_1790172615089\",\"text\":\"horse_girl\",\"translate\":\"马娘\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_22_1790172615089\",\"text\":\"horse_tail\",\"translate\":\"马尾辫\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_23_1790172615089\",\"text\":\"kneehighs\",\"translate\":\"中筒袜\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_24_1790172615089\",\"text\":\"long_hair\",\"translate\":\"长发\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_25_1790172615089\",\"text\":\"long_sleeves\",\"translate\":\"长袖\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_26_1790172615089\",\"text\":\"ocean\",\"translate\":\"海洋\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(31, 144, 255, .4)\",\"isLoraTag\":false},{\"id\":\"token_27_1790172615089\",\"text\":\"outdoors\",\"translate\":\"室外\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(31, 144, 255, .4)\",\"isLoraTag\":false},{\"id\":\"token_28_1790172615089\",\"text\":\"palm_tree\",\"translate\":\"棕榈树\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(189, 182, 107, .4)\",\"isLoraTag\":false},{\"id\":\"token_29_1790172615089\",\"text\":\"ponytail\",\"translate\":\"马尾辫\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_30_1790172615089\",\"text\":\"purple-tinted_eyewear\",\"translate\":\"紫色眼镜\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_31_1790172615089\",\"text\":\"purple_eyes\",\"translate\":\"紫眼睛\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_32_1790172615089\",\"text\":\"see-through_clothes\",\"translate\":\"透视衣服\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_33_1790172615089\",\"text\":\"see-through_sleeves\",\"translate\":\"透明袖子\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_34_1790172615089\",\"text\":\"sitting\",\"translate\":\"坐\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(241, 229, 140, .4)\",\"isLoraTag\":false},{\"id\":\"token_35_1790172615089\",\"text\":\"sky\",\"translate\":\"天空\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(31, 144, 255, .4)\",\"isLoraTag\":false},{\"id\":\"token_36_1790172615089\",\"text\":\"small_breasts\",\"translate\":\"小胸部(B)\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_37_1790172615089\",\"text\":\"smile\",\"translate\":\"微笑\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(241, 229, 140, .4)\",\"isLoraTag\":false},{\"id\":\"token_38_1790172615089\",\"text\":\"socks\",\"translate\":\"短袜\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_39_1790172615089\",\"text\":\"solo\",\"translate\":\"单人\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(255, 123, 2, .4)\",\"isLoraTag\":false},{\"id\":\"token_40_1790172615089\",\"text\":\"swimsuit\",\"translate\":\"泳装\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_41_1790172615089\",\"text\":\"tail\",\"translate\":\"尾巴\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_42_1790172615089\",\"text\":\"thighs\",\"translate\":\"大腿\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_43_1790172615089\",\"text\":\"tinted_eyewear\",\"translate\":\"有色眼镜\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(230, 84, 128, .4)\",\"isLoraTag\":false},{\"id\":\"token_44_1790172615089\",\"text\":\"tree\",\"translate\":\"树\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(189, 182, 107, .4)\",\"isLoraTag\":false},{\"id\":\"token_45_1790172615089\",\"text\":\"umbrella\",\"translate\":\"雨伞\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(189, 182, 107, .4)\",\"isLoraTag\":false},{\"id\":\"token_46_1790172615089\",\"text\":\"water_gun\",\"translate\":\"水枪\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_47_1790172615089\",\"text\":\"white_bikini\",\"translate\":\"白色比基尼\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_48_1790172615089\",\"text\":\"white_socks\",\"translate\":\"白色袜子\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":null,\"isLoraTag\":false},{\"id\":\"token_49_1790172627230\",\"text\":\"multiple_views\",\"translate\":\"多角度|多姿势\",\"isPunctuation\":false,\"isEditing\":false,\"isHidden\":false,\"color\":\"rgba(241, 229, 140, .4)\",\"isLoraTag\":false}]",
+      "random_template": "",
+      "打开提示词编辑器": null,
+      "opt_text": [
+        "28",
+        0
+      ],
+      "opt_clip": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "WeiLinPromptUIWithoutLora",
+    "_meta": {
+      "title": "WeiLin 提示词编辑器"
+    }
+  },
+  "17": {
+    "inputs": {
+      "filename_prefix": "anima二采样",
+      "images": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "二采样"
+    }
+  },
+  "18": {
+    "inputs": {
+      "images": [
+        "12",
+        0
+      ]
+    },
+    "class_type": "PreviewImage",
+    "_meta": {
+      "title": "一采样"
+    }
+  },
+  "28": {
+    "inputs": {
+      "text": "@gptxZHFyTG1808, @g1xxb, @rolua, @5ty13, @snowy bitch, "
+    },
+    "class_type": "LayerUtility: TextBox",
+    "_meta": {
+      "title": "画风1"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+:root{--bg:#0d1222;--glass:#151e35db;--glass-raised:#1c2641f7;--acc:#84e6d2;--acc-hover:#a6f6ea;--acc-ink:#0c2430;--line:#a9bde029;--dim:#b7c6e0;--field:#0c122785}
+[data-theme=day]{--bg:#eef2fa;--glass:#ffffffdf;--glass-raised:#fff;--acc:#076d68;--acc-hover:#00625a;--acc-ink:white;--line:#3644712b;--dim:#52617b;--field:#edf2fa}
+.portal{max-width:1160px}
+.portal header,.portal footer{background:none;backdrop-filter:none;padding:18px 0;border-radius:0}
+.portal .brand{font-size:14px;gap:10px;letter-spacing:.09em}
+.mascot{width:40px;height:40px;border-radius:13px}
+.portal main{flex:0 0 auto}
+.portal h1{font-size:clamp(32px,5vw,50px);font-weight:750;letter-spacing:-.03em}
+.portal .kicker{color:var(--acc);font-weight:650}
+.portal .sub{font-size:14px;margin-bottom:26px}
+.entries{gap:16px}
+.entry,.entry:hover{padding:24px 21px;min-height:146px;border-radius:18px;gap:15px}
+.entry{--tone:#81ebd7;box-shadow:0 8px 26px #06163810}
+.entry:nth-child(2){--tone:#c5acff}
+.entry:nth-child(3){--tone:#ffbd99}
+.entry:nth-child(4){--tone:#91c7ff}
+[data-theme=day] .entry{--tone:#097c70}
+[data-theme=day] .entry:nth-child(2){--tone:#7552b7}
+[data-theme=day] .entry:nth-child(3){--tone:#ab501a}
+[data-theme=day] .entry:nth-child(4){--tone:#346bbc}
+.entry:hover{border-color:var(--tone)}
+.entry .idx{color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent);width:46px;height:46px;border-radius:14px}
+.idx i,.entry .arrow{display:block;width:23px;height:23px;background:currentColor;mask:var(--glyph) center/contain no-repeat}
+.entry .arrow{--glyph:url(studio/arrow-up-right.svg);width:18px;height:18px;color:var(--tone)}
+.entry .name{font-size:18px;font-weight:650}
+.entry .desc{font-size:13px;line-height:1.8;margin-top:7px}
+.app header,.toolbar,.app footer{padding:10px 15px}
+.toolbar{flex-wrap:wrap}
+.app .field,.app select,.app .tabs button,.app .ghost,.app .send,.app .empty .es{font-size:12px}
+.app .tabs button,.app .ghost,.app select,.app .send,.app footer textarea{border-radius:9px;padding:7px 10px}
+.app .send{padding-inline:17px}
+.app .drop,.app .empty,.app .msg.a,.app .msg.u .bub,.mjdialog,.dw{border-radius:14px}
+.app .drop{border-color:color-mix(in srgb,var(--acc) 50%,transparent);padding:20px 8px}
+.app .msg.a pre,.app footer textarea{font-size:13px;line-height:1.7}
+.app .msg.a{padding:15px 17px}
+.app .empty{padding:26px;max-width:480px}
+.app .empty .et{font-size:19px}
+.app .empty .ico{width:32px;height:32px}
+.mjdialog,select optgroup{background:var(--glass-raised);color:var(--ink)}
+@media(max-width:860px){.entries{grid-template-columns:1fr}.entry,.entry:hover{min-height:auto;padding:18px}.app .drop,.app header,.toolbar,.app footer{padding:6px 9px}.app .empty{padding:14px}}
+@media(max-width:520px){.entry .idx{width:36px;height:36px}.entry .name{font-size:16px}.entry .desc{font-size:12px}.entry,.entry:hover{gap:10px;padding:16px 12px}.portal header .brand{font-size:12px}}
+.entry:nth-child(1) .idx i{--glyph:url(studio/tags.svg)}
+.entry:nth-child(2) .idx i{--glyph:url(studio/feather.svg)}
+.entry:nth-child(3) .idx i{--glyph:url(studio/aperture.svg)}
+.entry:nth-child(4) .idx i{--glyph:url(studio/panels-top-left.svg)}

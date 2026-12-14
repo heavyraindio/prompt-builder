@@ -73,6 +73,8 @@ window.AB = window.AB || {};
       AB.state.cfg.bgImg = n;
       root.style.setProperty('--bg-img', String(n / 100));
     }
+    /* 图库图片要不要本地服务兜底下载（启动器里的开关） */
+    if (typeof ui.dan_download === 'boolean') AB.state.danDownload = ui.dan_download;
   };
 
   /* ---------------- 全局状态 ---------------- */
@@ -80,9 +82,12 @@ window.AB = window.AB || {};
     mode: 'proxy', proxy: AB.DEFAULT_PROXY, limit: 5, extra: '',
     preset: 'standard',                 /* anima 模式记一份 */
     presetK2: 'standard',               /* krea2 模式单独记，两边互不覆盖 */
-    engineK2: 'krea2',                  /* krea2 模式下出图走哪套工作流：krea2 | qwen */
+    presetComic: 'standard',            /* comic 模式同样单独记 */
+    pick: {},                           /* 出图时用哪条模型预设：{anima:'细致干净'}，__raw__ = 工作流原值 */
+    live: {},                           /* 实时参数：{'anima/光影柔和':{width,height,scale_by}} */
     providerId: '', model: '',
     libs: [], libMode: 'nsfw', comfy: AB.DEFAULT_COMFY, theme: '', view: 'reverse',
+    personaOn: true, personaText: '',   /* AI 人格校准：默认开，留空 = 用 data/persona.js */
     bgImg: 16                       // 背景图不透明度（百分比）
   };
 
@@ -90,6 +95,7 @@ window.AB = window.AB || {};
     cfg: Object.assign({}, DEFAULTS, AB.store.get(AB.NS + '_cfg', {}) || {}),
     providers: AB.store.get(AB.NS + '_providers', []) || [],
     online: false,
+    danDownload: true,              // 图库图片要不要本地服务兜底下载（启动器里那个开关，开机对齐）
     msgs: [],                       // 对话上下文
     imgs: new Map(),                // 图片池：id -> {dataUrl, active, round, el}
     round: 0,                       // 带图的轮次计数

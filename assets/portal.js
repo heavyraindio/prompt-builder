@@ -21,8 +21,4 @@
      放这儿是为了「先开门户页」也照样触发搬迁，不用非得进反推页。 */
   if (AB.net && AB.net.bootServer) AB.net.bootServer();
 
-  var tag = AB.$('#tagMode');
-  if (tag) {
-    tag.onclick = function () { AB.toast('打标模式还没构思好，先占个位'); };
-  }
 })(window.AB);

@@ -113,24 +113,12 @@ textarea.dwtx{min-height:64px;resize:vertical;font-size:11.5px;line-height:1.6}
    上层只换配色变量，形状语言统一放这里，方便整体调
    ========================================================================== */
 
-@font-face{
-  font-family:'SairaCond';
-  src:url('fonts/SairaCondensed-800-normal.woff2') format('woff2');
-  font-weight:800; font-display:swap;
-}
-@font-face{
-  font-family:'SairaCond';
-  src:url('fonts/SairaCondensed-700-normal.woff2') format('woff2');
-  font-weight:700; font-display:swap;
-}
-@font-face{
-  font-family:'SairaX';
-  src:url('fonts/Saira-800-normal.woff2') format('woff2');
-  font-weight:800; font-display:swap;
-}
+
+
+
 
 :root{
-  --disp:'SairaCond','SairaX',system-ui,sans-serif;
+  --disp:system-ui,sans-serif;
   --mono:ui-monospace,Consolas,'Cascadia Mono',monospace;
 }
 
